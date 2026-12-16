@@ -35,11 +35,21 @@ stat -f '%Sp %Su %N' "$CUSTODY_FILE"
 
 The custody file must be an owner-owned regular file with mode 0600 and one link; its `primaryPath` and `secondaryPath` must be absolute and name two distinct owner-owned mode-0600 32-byte key files outside OneDrive. Both programs check these requirements and authenticate with both key copies. Use `--key-custody-file "$CUSTODY_FILE"` for each actual invocation. When omitted, both programs use this same new default custody file. Do not print, upload, copy or place key bytes, passwords or tokens in commands, logs, OneDrive or documents. A different Mac requires a separately secured custody file pointing to the correct existing keys; use its actual location rather than assuming this Mac's paths.
 
+## SSH for maintenance, backups and isolated restores
+
+Run the tools in a terminal with verified host keys for both public IPs in the operator's OpenSSH known hosts file. Use `python3 -B root_ssh.py --check` for a read-only login test. Add `--node 1` or `--node 2` to check just one host. The check closes its connections when it finishes.
+
+On execution, OpenSSH prompts for each required root password once. Each operation reuses its connections for the duration of the run. Passwords stay out of script arguments and data streams. Each connection must report UID 0 and its expected application node ID. A failed check stops the run before any service changes.
+
+For unattended runs, supply both `--server1-control-socket /absolute/path/to/one` and `--server2-control-socket /absolute/path/to/two`. Use distinct, trusted OpenSSH master sockets in directories owned by you with mode 0700. The caller manages their lifetime. Missing sockets, wrong identities and lost connections stop work. The default plans run offline without an SSH session.
+
+Run `python3 -B single_database_backup.py --check-tools` to check the local backup tool hashes offline. This does not validate the hosts or make a backup. Keep the database recovery keys separate from SSH credentials.
+
 ## Before a backup
 
 1. Review the current topology, service names, MySQL identity, SSH configuration, application versions and space. Make an exclusive maintenance window. Keep users informed and stop both application entry services and Tomcats using the current operations guide. Ensure no application or administrative writer remains.
 2. Confirm server 1's `mysql.service` is masked and stopped; confirm server 2's production MySQL is running and the correct server UUID and port are in use. Keep the 4 GB server disk reserve and verify free local Mac space for both temporary plaintext and ciphertext. The script refuses many incompatible states but cannot detect every possible external writer or concurrent file change.
-3. Keep `single_database_backup.py`, `remote_backup.py`, `capture_config.py`, `archive_verify.py` and `recovery_envelope.cjs` together. Review their pinned hashes, core schema names, owner-private staging directory, OneDrive location and both SSH settings. The tool does not call the retired maintenance runner or controller. Arrange existing SSH key or agent access to Server 1; when an already-authenticated SSH control socket is needed, pass `--server1-control-socket <ABSOLUTE-SOCKET-PATH>`. The default Node executable can be overridden with `--node-binary <ABSOLUTE-PATH>` when the current verified runtime is elsewhere. Never put passwords in commands or source files.
+3. Keep `single_database_backup.py`, `root_ssh.py`, `schema_fingerprint.py`, `remote_backup.py`, `capture_config.py`, `archive_verify.py` and `recovery_envelope.cjs` together. Review their pinned hashes, core schema names, owner-private staging directory, OneDrive location and both SSH settings. The tool does not call the retired maintenance runner or controller. Arrange existing SSH key or agent access to Server 1; when an already-authenticated SSH control socket is needed, pass `--server1-control-socket <ABSOLUTE-SOCKET-PATH>`. The default Node executable can be overridden with `--node-binary <ABSOLUTE-PATH>` when the current verified runtime is elsewhere. Never put passwords in commands or source files.
 4. From this tool's directory, inspect the no-effect plan:
 
    ```sh
@@ -58,7 +68,7 @@ The custody file must be an owner-owned regular file with mode 0600 and one link
 
 ## Run the reviewed isolated restore check
 
-This check uses `single_database_restore.py` and the eight exact package members identified by `restore-package.json`. It creates an isolated, non-networked MySQL instance on Server 2 with a unique transient systemd unit, private mount namespace and owned data directory. It does not import into the production data directory. It is a verification tool for the current server and topology, not a blank-server rebuild procedure or a general SQL importer. A plan or encrypted-envelope verification is not a restore pass.
+This check uses `single_database_restore.py` and the nine exact package members identified by `restore-package.json`. It creates an isolated, non-networked MySQL instance on Server 2 with a unique transient systemd unit, private mount namespace and owned data directory. It does not import into the production data directory. It is a verification tool for the current server and topology, not a blank-server rebuild procedure or a general SQL importer. A plan or encrypted-envelope verification is not a restore pass.
 
 1. First make the new backup with both application stacks stopped and Server 2 MySQL running, following the preceding steps. Record the absolute directory and SHA-256 of that backup's `MANIFEST.json`; preserve earlier recovery copies. The four ciphertexts must remain byte-identical. The subsequent isolated test checks SQL/schema and BLOB content fingerprints and inventory from this exact snapshot; it does not prove application login, cloud rebuild, or complete grants/routine behavior.
 2. Stop the Server 2 monitor and MySQL, and keep both application entries, checkers and Tomcats stopped. Temporarily mask the Server 2 MySQL and the application units on both hosts, verify their effective mask and empty cgroups; Server 1 MySQL must remain **permanently** masked. No application writer, administrative writer or unrelated MySQL may run. The restore inventory checks both nodes and refuses stale or unmasked states. Keep SSH and reserve services available.
@@ -69,8 +79,8 @@ This check uses `single_database_restore.py` and the eight exact package members
    python3 -B single_database_restore.py
    ```
 
-   Verify `restore-package.json` SHA-256 against the reviewed release and inspect its eight member hashes. The reviewed package SHA-256 for this candidate is `4653b252153a2ff605257cba02af43abbe49d97415e607a53df4cbe1aea03586`; check the actual file again before use. The Node executable path is currently specific to this Mac. If it has moved, review an update and re-pin the package rather than bypassing validation. Do not expose the two recovery keys.
-5. Generate one new UUID with `uuidgen`. Use the exact absolute backup directory and manifest hash; substitute the independently reviewed values and optional existing Server 1 control socket as appropriate:
+   Verify `restore-package.json` SHA-256 against the reviewed release and inspect its nine member hashes. The candidate package SHA-256 is `f531db78e184c08dd639c7fffd8058371b41b02f07eb05636f5b2b0bb00b8aae`. Confirm it independently before use. The Node executable path is currently specific to this Mac. If it has moved, review an update and re-pin the package rather than bypassing validation. Do not expose the two recovery keys.
+5. Generate one new UUID with `uuidgen`. Use the exact absolute backup directory and manifest hash; substitute the independently reviewed values and any existing control sockets as appropriate.
 
    ```sh
    python3 -B single_database_restore.py --execute \
@@ -81,7 +91,7 @@ This check uses `single_database_restore.py` and the eight exact package members
      --key-custody-file "$CUSTODY_FILE"
    ```
 
-   If an existing SSH control socket is required, add `--server1-control-socket <ABSOLUTE-SOCKET-PATH>`. The tool authenticates the SQL ciphertext with both key copies, decrypts it into a protected owner-private Mac working file, verifies its bounded import, performs the isolated test and removes only its own temporary data after a successful check. Successful filesystem deletion is not a claim of secure physical erasure.
+   For existing connections, use the socket options described above. The tool authenticates the SQL ciphertext with both key copies, decrypts it into a protected owner-private Mac working file, verifies its bounded import, performs the isolated test and removes only its own temporary data after a successful check. Successful filesystem deletion is not a claim of secure physical erasure.
 6. Accept a result only after inspecting the generated `completion.json`: it must say `PASS`, bind the exact backup manifest and data digest, report isolated MySQL exited, owned cleanup completed, and unchanged production datadir identity. The actual result, not this guide, establishes whether this snapshot passed. If anything times out, fails or becomes unknown, retain its private run directory and sentinel. Inspect the exact original unit, cgroup and owned files; never retry an ambiguous run blindly.
 7. After the isolated test and any separately approved cleanup, remove only the temporary runtime masks, preserve Server 1's permanent MySQL mask, and restart Server 2 MySQL and monitor before both application stacks. Verify local application readiness, real authenticated operations, disk reserve and swap. Do not delete the previous recovery copy until the replacement and its actual isolated restore have passed and been reviewed.
 
@@ -94,7 +104,7 @@ The current v2 schema proof records the unmodified source DDL digest and separat
 
 ## Small maintenance procedure
 
-`python3 maintain_system.py` shows the offline plan and makes no network calls. After reviewing the maintenance files, the bounded Nginx stop and current topology, execute it from the Mac with `--execute --expected-worker-sha256 <REVIEWED-SHA256> --expected-fast-stop-sha256 <REVIEWED-SHA256>`; pass `--server1-control-socket <ABSOLUTE-SOCKET>` only when using an already authenticated SSH control socket. The hashes bind both exact remote scripts. The bounded stop checks the Nginx unit identity and issues at most one service stop and one controlled TERM; if the outcome is unknown the operation stops and retains the lock rather than replaying or proceeding. SSH authentication and recovery keys stay in their existing protected locations; no password is put on the command line.
+`python3 maintain_system.py` shows the offline plan and makes no network calls. After reviewing the maintenance files, the bounded Nginx stop and current topology, execute it from the Mac with `--execute --expected-worker-sha256 <REVIEWED-SHA256> --expected-fast-stop-sha256 <REVIEWED-SHA256>`. Pass the corresponding socket options above for already authenticated connections. The hashes bind both exact remote scripts. The bounded stop checks the Nginx unit identity and issues at most one service stop and one controlled TERM; if the outcome is unknown the operation stops and retains the lock rather than replaying or proceeding. SSH authentication and recovery keys stay in their existing protected locations; no password is put on the command line.
 
 During `start-db`, MySQL may report an active process before its socket accepts connections. The worker waits up to 90 seconds only for recognized connection failures while the service remains active; it checks the exact database UUID and port before starting the monitor. A successful query returning the wrong identity, another SQL error, a query timeout or an inactive service stops the sequence. Preflight remains a single immediate identity check. This is read-only readiness polling, not a replay of an unknown service or business operation.
 

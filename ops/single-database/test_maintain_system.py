@@ -1,5 +1,6 @@
 import contextlib,hashlib,importlib.util,io,json,os,pathlib,subprocess,sys,tempfile,unittest
 from unittest import mock
+import root_ssh
 D=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('maintain_system',D/'maintain_system.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class MaintenanceTests(unittest.TestCase):
@@ -18,7 +19,7 @@ class MaintenanceTests(unittest.TestCase):
     return {'node':node,'phase':'bounded-nginx-stop','status':'PASS'}
    argv=['maintain_system.py','--execute','--expected-worker-sha256',hashlib.sha256((D/'maintenance_remote.py').read_bytes()).hexdigest(),'--expected-fast-stop-sha256',hashlib.sha256((D/'fast_nginx_stop.py').read_bytes()).hexdigest()]
    def wait():seen.append(('local','wait-60s'));return 60000
-   with mock.patch.object(m,'ROOT',root),mock.patch.object(m,'call',action),mock.patch.object(m,'bounded_nginx_stop',side_effect=stop),mock.patch.object(m,'wait_after_cleanup',side_effect=wait),mock.patch.object(sys,'argv',argv),mock.patch.object(m.signal,'signal'),contextlib.redirect_stdout(io.StringIO()):
+   with mock.patch.object(root_ssh,'connect',return_value=contextlib.nullcontext({1:mock.Mock(),2:mock.Mock()})),mock.patch.object(m,'ROOT',root),mock.patch.object(m,'call',action),mock.patch.object(m,'bounded_nginx_stop',side_effect=stop),mock.patch.object(m,'wait_after_cleanup',side_effect=wait),mock.patch.object(sys,'argv',argv),mock.patch.object(m.signal,'signal'),contextlib.redirect_stdout(io.StringIO()):
     if fail:
      with self.assertRaises(SystemExit):m.main()
     else:m.main()

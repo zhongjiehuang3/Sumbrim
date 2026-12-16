@@ -5,8 +5,9 @@
     "isolated_restore_worker.py": "2d57e8c25a77c3c333cc05309abb13ac7602ec94d8df7586754a7859785f40ef",
     "recovery_envelope.cjs": "5e22f75a7dab7b366ad34a8bab9e52ea19e27da49c9f05952b0e1aae0c315f7d",
     "restore_inventory.py": "a708739bd61e2eedbe7d3e3c6ce47b501b998f3f97d3a24a3094d10bee006c00",
+    "root_ssh.py": "67be957190cbcc90f2c93e3583111f6cf11a3ff3813e9689000768a520eed999",
     "schema_fingerprint.py": "5791644716552b00ea582186e4b0fb6107fc31e93634c4a2251954748b2e5c21",
-    "single_database_restore.py": "d343afa1124aa363f223d4231d786b40f2b828dfec6166c4c8910bb094779642",
+    "single_database_restore.py": "c1b49aca424cf26b3e7f66fb69a89f8280b032c960b582e2f646487bb0deb8b9",
     "sql_import_validator.py": "75b93f5e1bf4122cf7106d0dc0a45e24d1dc3f081409759a7aca0596c6bf96eb"
   },
   "format": "single-database-isolated-restore-package-v1",
