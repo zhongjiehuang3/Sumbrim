@@ -1,0 +1,5 @@
+.product-emblem {display:inline-block;width:2.2rem;height:2.2rem;vertical-align:middle;object-fit:contain;flex:0 0 auto}
+:root {--product-ink:#315E49;--product-tint:#EDF5EB;--product-deep:#243D35}
+.brand:focus-visible,.sidebar-brand:focus-visible,.auth-brand:focus-visible {outline:3px solid #A07430;outline-offset:3px}
+.auth-brand .product-emblem,.sidebar-brand .product-emblem{width:2.5rem;height:2.5rem}.auth-brand small,.sidebar-brand small{letter-spacing:.04em}
+:root{--bg:#0d1b17;--bg-2:#142720;--panel-solid:#1a3028;--brand:#9cdbb4;--brand-2:#e3bc7d;--accent:#f1c17c}html[data-theme="light"]{--bg:#f2f6ee;--bg-2:#e7efe5;--panel-solid:#fbfdf8;--brand:#305f48;--brand-2:#816029;--accent:#80591f}
