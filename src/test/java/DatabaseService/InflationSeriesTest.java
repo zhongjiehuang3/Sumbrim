@@ -3,6 +3,7 @@ package DatabaseService;
 import DatabaseService.Model.Controller.InflationRatesData.InflationSeries;
 import DatabaseService.Model.Controller.ReadData;
 import Model.Controller.InflationRatesData.InflationRateException;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -50,6 +51,34 @@ public class InflationSeriesTest extends DatabaseInit {
         assertTrue(InflationSeries.add(2.1, "GBP", "2026-03-31"));
         assertEquals(List.of(earliest + ":GBP:2026-01-15:2026-03-15:2.10"), rows());
         assertEquals("2026-03-15", ReadData.inflationPage(1, 100, "GBP", "date", "asc").getJSONArray("items").getJSONObject(0).getString("observedThrough"));
+    }
+
+    @Test public void lookupFindsInteriorMonthsAndKeepsGapsAndCurrencyIsolation() throws Exception {
+        for (String month : List.of("01", "02", "03")) InflationSeries.add(2, "USD", "1914-" + month + "-15");
+        InflationSeries.add(1, "GBP", "1914-02-15");
+        InflationSeries.add(2, "USD", "1914-05-15");
+        JSONObject filter = new JSONObject().put("referenceMonth", "1914-02");
+        assertEquals(2, Model.Controller.ReadData.inflationPage(null, filter).getInt("total"));
+        JSONObject data = Model.Controller.ReadData.inflationPage(null, filter.put("currency", "USD"));
+        assertEquals(1, data.getInt("total"));
+        JSONObject row = data.getJSONArray("items").getJSONObject(0);
+        assertEquals("1914-01-15", row.getString("date"));
+        assertEquals("1914-03-15", row.getString("observedThrough"));
+        assertEquals(2, data.getJSONArray("comparison").length());
+        assertEquals("1914-02", data.getJSONArray("comparison").getJSONObject(0).getString("month"));
+        assertEquals(10, data.getJSONObject("sourceCatalog").getJSONObject("series").length());
+        assertEquals(0, Model.Controller.ReadData.inflationPage(null,
+                filter.put("referenceMonth", "1914-04")).getInt("total"));
+        assertEquals(0, Model.Controller.ReadData.inflationPage(null, filter).getJSONArray("comparison").length());
+        var latest = ReadData.inflationPage(1, 1, "GBP", "rate", "desc").getJSONArray("comparison");
+        assertEquals(2, latest.length());
+        for (int i = 0; i < latest.length(); i++) {
+            JSONObject point = latest.getJSONObject(i);
+            assertEquals(point.getString("currency").equals("GBP") ? "1914-02" : "1914-05", point.getString("month"));
+        }
+        for (String invalid : List.of("2026-13", "2026-1", "2026-01-15", "2026-01' OR 1=1"))
+            assertThrows(IllegalArgumentException.class, () ->
+                    Model.Controller.ReadData.inflationPage(null, filter.put("referenceMonth", invalid)));
     }
 
     @Test public void missingMonthBreaksRunAndAddingItCanBridgeTwoRuns() throws Exception {

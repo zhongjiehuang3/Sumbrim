@@ -1,66 +1,26 @@
-# Inflation data sources and coverage
+# Monthly inflation observations
 
-Collected on 17 October 2026 from Trading Economics' official country/region `Inflation Rate` pages. Currencies match sumbrim's exchange-rate page: USD, GBP, CNY, EUR, JPY, HKD, AUD, CAD, CHF and SGD.
+Checked on 17 December 2026. The file contains 8,577 monthly year-on-year percentages for the ten currency areas in Sumbrim. The 15th identifies the reference month. Publication dates vary by agency. Releases for October can be the latest available in December.
 
-## Files
+[The source catalog](sources.json) is used by both the importer and the bilingual in-app guide. It gives the publisher, the specific series, the precise bounds of every segment and the public link. [The download manifest](raw/downloads.json) records the URLs and SHA-256 of the source responses before extracting the relevant columns. Bulk endpoints can change when a new release is published. The compact archive in [observations.csv](raw/observations.csv) freezes the input values used here.
 
-- `inflation_monthly_raw.csv`: 1,096 verified monthly observations for merging with an existing database.
-- `inflation_change_points.csv`: 932 change points. Only consecutive calendar months with exactly equal values are collapsed; the earlier month is retained and `observed_through` records the segment's last observed month.
-- `coverage.json`: source, observed range, counts, missing months and access restrictions per currency.
-- `raw/visible-chart-evidence.json`: text evidence shown in the public browser charts. `history` records individually selected month/value points; recent `axis`/`points` or `tooltipRecords` provide independent consistency checks.
-- `build_dataset.py`: rebuilds both CSVs and the coverage report from evidence, without network access, database writes or access to private financial records.
+| Area | Coverage | Inputs and limitations |
+| --- | --- | --- |
+| USD | 1914-01 through 2026-11 | Unadjusted BLS CPI-U from FRED, starting in January 1913. [BLS explains](https://www.bls.gov/news.release/archives/cpi_11102026.htm) why October 2025 is absent and October 2026 lacks a year-ago denominator. Both are gaps. |
+| CAD | 1915-01 through 2026-11 | Statistics Canada all-items index for Canada, unadjusted, vector 41690973 from January 1914. |
+| GBP | 1916-01 through 2026-11 | BIS linked series through 1988, including the Bank of England historical reconstruction. ONS D7G7 from January 1989. |
+| CHF | 1922-01 through 2026-11 | BIS through November 1983, then Swiss FSO total CPI, annual change sheet. |
+| JPY | 1947-08 through 2026-10 | Statistics Bureau of Japan monthly national annual rates on e-Stat. Series 0163 excludes imputed housing rent through December 1970. All-items 0001 from January 1971. |
+| SGD | 1962-01 through 2026-10 | Singapore Department of Statistics, all-items CPI for all households, table M213781. |
+| HKD | 1965-09 through 2026-10 | Linked CPI via BIS through September 1981, including a middle-income household basket in July 1974 through June 1980. Earlier retail-price data excluded. C&SD composite CPI table 510-60001 from October 1981 and the October 2026 [release](https://www.info.gov.hk/gia/general/202611/20/P2026112000312.htm). |
+| CNY | 1996-01 through 2026-11 | BIS national CPI history through 2007 includes BIS index calculations before 2001. National year-on-year series via Eastmoney from January 2008, cross-checked against NBS releases, with November 2026 from NBS directly. |
+| EUR | 1997-01 through 2026-11 | Eurostat changing-composition euro area all-items HICP, annual change. Earlier estimated series excluded. |
+| AUD | 2018-09 through 2026-10 | ABS Monthly CPI Indicator through March 2025, with partial monthly collection. Complete monthly CPI annual changes from April 2025. No quarterly interpolation. |
 
-Run `python3 build_dataset.py` in this directory to reproduce validation and outputs.
+## Calculation and review
 
-## Observed coverage
+The US and Canadian inputs are index levels. Compare each to the same calendar month one year earlier, divide the difference by the earlier index and multiply by 100. Round to one decimal using decimal half-up rounding. Represent zero consistently as 0.00 in storage. For the other series use published year-on-year rates, retaining the historical [BIS coverage and linking conventions](https://www.bis.org/statistics/cp/cp_long_documentation.pdf). Extract monthly BIS series for GB, CH, CN and HK with unit 771, rounded to one decimal. The national Chinese series uses the national headline rate rounded to one decimal. Historical basket and methodology changes limit comparisons across the indicated boundaries.
 
-| Currency | Region | First reference month | Last reference month | Raw rows | Change points |
-| --- | --- | --- | --- | ---: | ---: |
-| USD | United States | 2016-10 | 2026-09 | 119 | 108 |
-| GBP | United Kingdom | 2016-09 | 2026-08 | 120 | 100 |
-| CNY | China | 2016-10 | 2026-09 | 120 | 108 |
-| EUR | Euro area | 2016-10 | 2026-09 | 120 | 106 |
-| JPY | Japan | 2016-09 | 2026-08 | 120 | 102 |
-| HKD | Hong Kong | 2016-09 | 2026-08 | 120 | 97 |
-| AUD | Australia | 2025-04 | 2026-08 | 17 | 16 |
-| CAD | Canada | 2016-09 | 2026-08 | 120 | 107 |
-| CHF | Switzerland | 2016-10 | 2026-09 | 120 | 92 |
-| SGD | Singapore | 2016-09 | 2026-08 | 120 | 96 |
+Trading Economics aggregates national releases. Its original public ten-year chart capture remains in [visible-chart-evidence.json](raw/visible-chart-evidence.json) for comparison. It covers 1,096 months. The agency data differ for one US month, four euro area months and three Hong Kong months. [Coverage and exact revisions](coverage.json) give old and new values. Statistical revisions and changes of index base can affect past releases. The World Bank is not an input to this series.
 
-The public USD chart lacked October 2025: this remains missing, without a zero or estimate. The AUD monthly series shown in the public `10Y` chart began in April 2025; quarterly year-on-year data were not substituted. Historical start dates mentioned elsewhere on the site were not treated as observed coverage.
-
-## Collection method and limits
-
-Open the official page, select the publicly available `10Y` chart and click each bar to read its displayed tooltip month and exact value. Recent-year visible labels and axis text were captured separately; AUD used visible tooltips. The rebuild script compares those recent observations with the ten-year capture month by month.
-
-The UK page explicitly limited `MAX` to subscribers. The collection did not access subscription history, reuse protected endpoints or bypass restrictions. The [official API authentication guide](https://docs.tradingeconomics.com/get_started/authentication/) also requires a subscription and API key. Completeness beyond publicly captured coverage is not claimed.
-
-## Measurement conventions
-
-- Values are headline consumer-price **year-on-year** inflation rates. `rate=3.10` means 3.10%, not 0.031, a price index, month-on-month growth, forecast or core inflation.
-- EUR uses euro-area headline HICP year-on-year (`measure=headline_hicp_yoy`); others use regional headline CPI year-on-year (`measure=headline_cpi_yoy`).
-- Dates are normalized to the **15th of the reference month** as requested, not the release date. August 2026 is stored as `2026-08-15` even if released in September.
-- Negative and zero values are valid. The frontend may display two decimal places.
-- Collapse equal values only across adjacent calendar months. Missing months break a segment; do not merge across gaps or infer unchanged prices from absent data.
-- A monthly observation of a year-on-year rate is not the actual price rise within that month. Annual inflation adjustment must use the application's established model, rather than multiplying successive year-on-year percentages as monthly returns.
-
-## Merge guidance
-
-Import the raw monthly table and match existing GBP/CNY history by currency and normalized reference month. Preserve earlier existing records. Within observed coverage, log differences and use the latest verified source values where appropriate. Collapse equal values across **continuous months** only after merging. Do not delete all historical GBP/CNY records before importing this limited dataset.
-
-If the database already stores change points, adjacent stored rows are not necessarily consecutive calendar months. Use coverage/observation evidence; `observed_through` and the raw table preserve the original monthly observations.
-
-## Official pages
-
-- USD: https://tradingeconomics.com/united-states/inflation-cpi
-- GBP: https://tradingeconomics.com/united-kingdom/inflation-cpi
-- CNY: https://tradingeconomics.com/china/inflation-cpi
-- EUR: https://tradingeconomics.com/euro-area/inflation-cpi
-- JPY: https://tradingeconomics.com/japan/inflation-cpi
-- HKD: https://tradingeconomics.com/hong-kong/inflation-cpi
-- AUD: https://tradingeconomics.com/australia/inflation-cpi
-- CAD: https://tradingeconomics.com/canada/inflation-cpi
-- CHF: https://tradingeconomics.com/switzerland/inflation-cpi
-- SGD: https://tradingeconomics.com/singapore/inflation-cpi
-
-This directory contains no private account transactions, database passwords or server changes.
+Run the offline builder before import. It checks dates, overlap, gaps and coverage, then writes the monthly file, the interval file and coverage report. The monthly file is authoritative for provenance. One interval can span a source change if the rate stays equal. Grouping preserves the first and last observed months and breaks on gaps. Reconcile any administrative corrections against the import plan before applying a later release. No automatic refresh or background downloads run in the web application.

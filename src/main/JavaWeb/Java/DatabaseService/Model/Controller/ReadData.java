@@ -195,6 +195,11 @@ public class ReadData extends DatabaseInit {
     }
 
     public static JSONObject inflationPage(int page, int pageSize, String currency, String sortBy, String direction) throws SQLException {
+        return inflationPage(page, pageSize, currency, sortBy, direction, null);
+    }
+
+    public static JSONObject inflationPage(int page, int pageSize, String currency, String sortBy, String direction,
+                                           YearMonth referenceMonth) throws SQLException {
         String column = switch (sortBy) {
             case "date" -> "DATE";
             case "rate", "annualInflationRate" -> "AIR_IN_VARIOUS_CURRENCIES";
@@ -204,18 +209,63 @@ public class ReadData extends DatabaseInit {
         if (!Set.of("asc", "desc").contains(direction)) throw new IllegalArgumentException("Invalid sort direction");
         String from = " FROM ANNUAL_INFLATION_RATES_IN_VARIOUS_CURRENCIES";
         List<Object> parameters = new ArrayList<>();
+        List<String> filters = new ArrayList<>();
         if (!"all".equals(currency)) {
-            requireCurrency(currency); from += " WHERE VARIOUS_CURRENCIES = ?"; parameters.add(currency);
+            requireCurrency(currency);
+            filters.add("VARIOUS_CURRENCIES = ?");
+            parameters.add(currency);
         }
+        if (referenceMonth != null) {
+            // Return the actual interval and identity, including when a month falls in its middle.
+            Date target = Date.valueOf(referenceMonth.atDay(15));
+            filters.add("DATE <= ? AND COALESCE(OBSERVED_THROUGH, DATE) >= ?");
+            parameters.add(target);
+            parameters.add(target);
+        }
+        if (!filters.isEmpty()) from += " WHERE " + String.join(" AND ", filters);
         try (Connection connection = readConnection()) {
             JSONObject result = page(connection, "ID AS id, GENERATION AS generation, AIR_IN_VARIOUS_CURRENCIES AS annualInflationRate, COALESCE(OBSERVED_THROUGH, DATE) AS observedThrough, "
                             + "VARIOUS_CURRENCIES AS currency, DATE AS date",
                     from, parameters, column + " " + direction.toUpperCase(java.util.Locale.ROOT) + ", ID "
                             + direction.toUpperCase(java.util.Locale.ROOT), page, pageSize);
             result.put("sortBy", sortBy).put("sortDirection", direction).put("currency", currency);
+            result.put("comparison", inflationComparison(connection, referenceMonth));
             connection.commit();
             return result;
         }
+    }
+
+    /** Compare one observation per currency, independent of the history table order and page. */
+    private static JSONArray inflationComparison(Connection connection, YearMonth referenceMonth) throws SQLException {
+        String table = "ANNUAL_INFLATION_RATES_IN_VARIOUS_CURRENCIES";
+        String filter = referenceMonth == null
+                ? " JOIN (SELECT VARIOUS_CURRENCIES, MAX(DATE) AS latest FROM " + table
+                    + " GROUP BY VARIOUS_CURRENCIES) b ON b.VARIOUS_CURRENCIES=a.VARIOUS_CURRENCIES AND b.latest=a.DATE"
+                : " WHERE a.DATE<=? AND COALESCE(a.OBSERVED_THROUGH,a.DATE)>=?";
+        String sql = "SELECT a.VARIOUS_CURRENCIES, a.AIR_IN_VARIOUS_CURRENCIES, COALESCE(a.OBSERVED_THROUGH,a.DATE)"
+                + " FROM " + table + " a" + filter;
+        Map<String, JSONObject> readings = new LinkedHashMap<>();
+        for (Connection participant : DatabaseService.ShardScope.connections(connection)) {
+            try (PreparedStatement statement = participant.prepareStatement(sql)) {
+                if (referenceMonth != null) {
+                    Date target = Date.valueOf(referenceMonth.atDay(15));
+                    statement.setDate(1, target);
+                    statement.setDate(2, target);
+                }
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        String code = rows.getString(1);
+                        String month = (referenceMonth == null
+                                ? YearMonth.from(rows.getDate(3).toLocalDate()) : referenceMonth).toString();
+                        JSONObject previous = readings.get(code);
+                        if (previous == null || month.compareTo(previous.getString("month")) > 0)
+                            readings.put(code, new JSONObject().put("currency", code).put("month", month)
+                                    .put("rate", rows.getString(2)));
+                    }
+                }
+            }
+        }
+        return new JSONArray(readings.values());
     }
 
     public static JSONObject platformsPage(int userId, int page, int pageSize, String q) throws SQLException {

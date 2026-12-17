@@ -2,10 +2,6 @@ package Model.Controller.InflationRatesData;
 
 public class GetInflationRatesData {
 
-    public static InflationRate[] getInflationRatesData(java.lang.String currency) {
-        return DatabaseService.Model.Controller.InflationRatesData.GetInflationRatesData.importData(currency);
-    }
-
     public static class InflationRate {
 
         private int ID;

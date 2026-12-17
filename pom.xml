@@ -4,7 +4,7 @@
     <groupId>org.example</groupId>
     <artifactId>sumbrim</artifactId>
     <packaging>war</packaging>
-    <version>1.0-SNAPSHOT</version>
+    <version>current</version>
     <name>Sumbrim</name>
     <url>https://maven.apache.org</url>
 
@@ -80,6 +80,13 @@
         <sourceDirectory>src/main/JavaWeb/Java</sourceDirectory>
         <testSourceDirectory>src/test/java</testSourceDirectory>
         <finalName>sumbrim</finalName>
+        <resources>
+            <resource>
+                <directory>tools/inflation/data</directory>
+                <targetPath>inflation</targetPath>
+                <includes><include>sources.json</include></includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

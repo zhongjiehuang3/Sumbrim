@@ -3,7 +3,11 @@ package Model.Controller;
 import Model.User;
 import Model.FixedTypes.Currencies;
 import org.json.JSONObject;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.YearMonth;
 
 /** Thin model entry points: the existing three layers and database schema stay intact. */
 public final class ReadData {
@@ -48,12 +52,30 @@ public final class ReadData {
     public static JSONObject transactionsPage(User user, JSONObject input) throws SQLException {
         return DatabaseService.Model.Controller.ReadData.transactionsPage(user.getId(), filters(input));
     }
+    private static final class InflationSources {
+        static final String JSON = load();
+
+        private static String load() {
+            try (InputStream stream = ReadData.class.getResourceAsStream("/inflation/sources.json")) {
+                if (stream == null) throw new IllegalStateException("Missing inflation sources");
+                return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException failure) {
+                throw new IllegalStateException("Could not read inflation sources", failure);
+            }
+        }
+    }
+
     public static JSONObject inflationPage(User user, JSONObject input) throws SQLException {
         String currency = input.optString("currency", "all");
         if (!"all".equals(currency)) Currencies.valueOf(currency);
+        String month = input.optString("referenceMonth", "");
+        if (!month.isEmpty() && !month.matches("[1-9][0-9]{3}-(0[1-9]|1[0-2])"))
+            throw new IllegalArgumentException("Expected reference month in YYYY-MM format");
         return DatabaseService.Model.Controller.ReadData.inflationPage(page(input), size(input), currency,
-                input.optString("sortBy", "date"), input.optString("sortDirection", "desc"))
-                .put("currencies", Currencies.supported());
+                input.optString("sortBy", "date"), input.optString("sortDirection", "desc"),
+                month.isEmpty() ? null : YearMonth.parse(month))
+                .put("currencies", Currencies.supported())
+                .put("sourceCatalog", new JSONObject(InflationSources.JSON));
     }
     public static JSONObject platformsPage(User user, JSONObject input) throws SQLException {
         return DatabaseService.Model.Controller.ReadData.platformsPage(user.getId(), page(input), size(input), query(input), input.optBoolean("includeClosed", false));

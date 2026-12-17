@@ -1,4 +1,4 @@
-const CACHE = 'sumbrim-shell-assets-cda6c7d8638d45b2';
+const CACHE = 'sumbrim-shell-assets-d0e7a8174e5860b3';
 let cachingEnabled = true;
 self.addEventListener('message', event => {
     if (event.data === 'disable-offline-cache') {
@@ -6,7 +6,7 @@ self.addEventListener('message', event => {
         event.ports[0]?.postMessage('disabled');
     }
 });
-const SHELL = ['./','./index.html','./assets/css/app.css?v=0ac5bb8850f3fcdf','./assets/js/app.js?v=cda6c7d8638d45b2','./assets/js/snapshots.js?v=3c6e2337f91e05ff','./assets/js/connection-status.js?v=309e29cb5ad8161f','./assets/js/operations.js?v=0ea96c0bbc5ff688','./assets/js/login-operations.js?v=c9999540853f36c5','./brand/favicon.svg','./brand/identity.css','./favicon.ico','./brand/apple-touch-icon.png','./brand/pwa-192.png','./brand/pwa-512.png','./brand/maskable-512.png','./manifest.webmanifest','./privacy-policy.html','./exchange-rates.html','./assets/js/exchange-rates.js?v=52b0dd0b509b5a6f'];
+const SHELL = ['./','./index.html','./assets/css/app.css?v=5be21f3ec756f598','./assets/js/app.js?v=d0e7a8174e5860b3','./assets/js/snapshots.js?v=3c6e2337f91e05ff','./assets/js/connection-status.js?v=36b35e2b51ef6c8b','./assets/js/operations.js?v=0ea96c0bbc5ff688','./assets/js/login-operations.js?v=c9999540853f36c5','./brand/favicon.svg','./brand/identity.css','./favicon.ico','./brand/apple-touch-icon.png','./brand/pwa-192.png','./brand/pwa-512.png','./brand/maskable-512.png','./manifest.webmanifest','./privacy-policy.html','./exchange-rates.html','./assets/js/exchange-rates.js?v=7ba0db266801c831'];
 const SHELL_URLS = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('sumbrim-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));

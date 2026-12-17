@@ -40,6 +40,7 @@ class InflationImportTest(unittest.TestCase):
     def test_exact_rates_and_month_dates(self):
         self.assertEqual(subject.exact_rate("-0.20"), Decimal("-0.20"))
         self.assertEqual(subject.exact_rate("0"), Decimal("0.00"))
+        self.assertEqual(str(subject.exact_rate("-0.00")), "0.00")
         self.assertEqual(subject.month("2020-02-29"), dt.date(2020, 2, 15))
         for invalid in ("1.005", "NaN", "Infinity", "1000", "-1000"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
@@ -121,11 +122,14 @@ class InflationImportTest(unittest.TestCase):
             subject.expand_existing(original)
 
     def test_csv_provenance_and_duplicate_months_validated(self):
-        valid = {"currency": "GBP", "date": "2020-01-15", "rate": "1.80", "source": "Trading Economics",
-                 "source_url": "https://tradingeconomics.com/united-kingdom/inflation-cpi", "frequency": "monthly", "measure": "headline_cpi_yoy"}
+        with (PROJECT / "tools/inflation/data/inflation_monthly_raw.csv").open() as stream:
+            valid = next(csv.DictReader(stream))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "source.csv"
-            for values in ([valid, dict(valid)], [{**valid, "measure": "month_on_month"}], [{**valid, "source_url": "https://example.com/"}], [{**valid, "date": "2099-01-15"}]):
+            invalid = [{"measure": "month_on_month"}, {"source_url": "https://example.com/"},
+                       {"currency": "CAD"}, {"source": "unverified"}, {"accessed_at": ""}]
+            invalid.extend({"date": date} for date in ("2026-10-15", "2025-10-15", "2022-03-16", "2099-01-15"))
+            for values in [[valid, dict(valid)]] + [[{**valid, **change}] for change in invalid]:
                 with path.open("w", newline="") as handle:
                     writer = csv.DictWriter(handle, fieldnames=valid)
                     writer.writeheader()
@@ -135,12 +139,31 @@ class InflationImportTest(unittest.TestCase):
 
     def test_bundled_public_data_has_expected_coverage_and_gap(self):
         source = subject.load_csv(PROJECT / "tools/inflation/data/inflation_monthly_raw.csv")
-        self.assertEqual(len(source), 1096)
-        self.assertEqual(len(subject.compact(source)), 932)
+        self.assertEqual(len(source), 8577)
+        self.assertEqual(len(subject.compact(source)), 7159)
         self.assertEqual({currency for currency, date in source}, set(subject.SOURCES))
         self.assertNotIn(("USD", dt.date(2025, 10, 15)), source)
         aud = sorted(date for currency, date in source if currency == "AUD")
-        self.assertEqual((len(aud), aud[0]), (17, dt.date(2025, 4, 15)))
+        self.assertEqual((len(aud), aud[0]), (98, dt.date(2018, 9, 15)))
+
+        self.assertNotIn(("USD", dt.date(2026, 10, 15)), source)
+        self.assertEqual(subject.expand_existing(subject.compact(source)), source)
+        for currency, date, rate in (("USD", "2023-05-15", "4.0"), ("EUR", "2022-06-15", "8.6"),
+                                     ("HKD", "2020-12-15", "-1.0"), ("JPY", "1947-08-15", "141.1"),
+                                     ("CNY", "2026-11-15", "0.6"), ("CHF", "2026-11-15", "1.4")):
+            self.assertEqual(source[currency, dt.date.fromisoformat(date)], Decimal(rate))
+
+    def test_atomic_import_advances_both_guards_or_fails_closed(self):
+        cursor = FakeCursor()
+        subject.advance_revision(cursor, None)
+        self.assertEqual([], cursor.calls)
+        guard = {"VERSION": 100, "DATA_REVISION": 2}
+        subject.advance_revision(cursor, guard)
+        self.assertEqual((100, 2), cursor.calls[-1][1])
+        self.assertIn("DATA_REVISION=DATA_REVISION+1", cursor.calls[-1][0])
+        cursor.rowcount = 0
+        with self.assertRaisesRegex(ValueError, "revision conflict"):
+            subject.advance_revision(cursor, guard)
 
 
 @unittest.skipUnless(os.environ.get("SUMBRIM_INFLATION_TEST_MYSQL_PORT"), "Explicit disposable localhost MySQL test port is required")

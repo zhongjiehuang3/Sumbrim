@@ -199,6 +199,23 @@ public class ApiSupportTest {
         assertFailure(503, () -> ApiSupport.apiUserId("Bearer " + TOKEN_A, "7:" + "a".repeat(64)));
     }
 
+    @Test public void ordinarySessionsCannotWriteInflationEvenWithAValidPayload() throws Exception {
+        for (var endpoint : Map.of(
+                "/addInflationRate", new Controller.InflationRatesData.AddInflationRate(),
+                "/editInflationRate", new Controller.InflationRatesData.EditInflationRate(),
+                "/deleteInflationRate", new Controller.InflationRatesData.DeleteInflationRate()).entrySet()) {
+            Fixture f = authenticated();
+            f.servletPath = endpoint.getKey();
+            f.method = "POST";
+            f.body = new JSONObject().put("id", 1).put("generation", GENERATION)
+                    .put("date", "2026-03-15").put("rate", "2.0").put("currency", "GBP")
+                    .put("canEdit", true).put("admin", true).toString();
+            endpoint.getValue().service(f.request(), f.response());
+            assertEquals(f.servletPath, 403, f.status);
+            assertTrue(f.json().getString("message").contains("administrator"));
+        }
+    }
+
     @Test public void mutationsRequireTheBrowserSessionGenerationAndRecordGeneration() {
         Fixture stale = authenticated(); stale.requestHeaders.remove("X-SUMBRIM-User-Generation");
         AtomicBoolean invoked = new AtomicBoolean();

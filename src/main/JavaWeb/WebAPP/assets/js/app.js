@@ -50,7 +50,7 @@
         assetPage: 1, txPage: 1, inflationPage: 1, sessionVersion: 0, dataVersion: 0,
         assetSearch: '', assetTab: 'investment', assetArchive: 'active', riskFilter: 'all', txSearch: '', txType: 'all',
         txPlatform: 'all', txSection: 'cashflow', txSort: {by: 'date', direction: 'desc'},
-        inflationCurrency: 'all', inflationSort: {by: 'date', direction: 'desc'},
+        inflationCurrency: 'all', inflationMonth: '', inflationSort: {by: 'date', direction: 'desc'},
         settingsTab: 'privacy', dropdown: null
     };
 
@@ -186,7 +186,7 @@
             allCurrencies: 'All currencies',
             sortAscending: 'Sort ascending',
             sortDescending: 'Sort descending',
-            inflationMonthHint: 'Monthly readings are recorded on the 15th.',
+            inflationMonthHint: 'The 15th marks the reference month. An interval covers consecutive months at the same rate.',
             observedThrough: 'Through',
             inflationSpanEdit: 'This rate covers the displayed date range. Editing changes the whole range; its currency and start month stay fixed.',
             inflationSpanDelete: 'Delete every monthly reading in this date range?',
@@ -249,7 +249,7 @@
             closedAccountMessage: 'Account archived.',
             closeAccountDesc: 'Save the current account value as its final valuation and retain its transaction and transfer history.',
             reportScope: 'Account or portfolio', reportPeriod: 'Report period', reportDataThrough: 'Data through',
-            reportReviewed: 'Owner reconciled', reportCalculationVersion: 'Calculation version',
+            reportReviewed: 'Owner reconciled',
             cashflowSnapshotFx: 'Historical cash flow on this view is converted using the report reference rates.',
             periodHistoricalFx: 'Foreign amounts use the historical rate for each valuation or cash flow date.',
             nominalProfit: 'Nominal profit',
@@ -274,7 +274,26 @@
             current: 'Current',
             targetRange: 'Target range',
             inflationMonitor: 'Inflation monitor',
-            inflationDesc: 'Reference inflation readings provided by your application server.',
+            inflationDesc: 'Annual change in consumer prices by currency area.',
+            inflationSources: 'Sources & method',
+            inflationHow: 'Where do the rates come from?',
+            inflationMetric: 'Monthly history · Year over year',
+            inflationAccess: 'Read only',
+            inflationAdmin: 'Administrator',
+            inflationMethod: 'We use all-items CPI, or HICP for the euro area. We take published annual changes where available. For the US and Canada we calculate them from monthly indexes.',
+            inflationFormula: '(Index this month ÷ index a year earlier − 1) × 100%',
+            inflationOrigin: 'Trading Economics aggregates releases. The links below document the imported series. Administrators may subsequently adjust individual entries.',
+            inflationChecked: 'Sources checked',
+            inflationGaps: 'US CPI is unavailable for October 2025. October 2026 also lacks a year-earlier base.',
+            inflationGapLink: 'BLS explanation',
+            inflationCompare: 'Latest by currency',
+            inflationHistorical: 'Compare this month',
+            inflationHistory: 'Monthly history',
+            inflationIntervals: 'intervals',
+            inflationNone: 'No published rate in this selection. Missing months are left blank.',
+            inflationFind: 'Look up',
+            inflationSourceLabel: 'Source for',
+            inflationComparisonHint: 'For the month shown, compared with the same month a year earlier.',
             rate: 'Rate',
             latestReading: 'Latest reading',
             averageRate: 'Average rate',
@@ -534,7 +553,7 @@
             allCurrencies: '所有货币',
             sortAscending: '升序排列',
             sortDescending: '降序排列',
-            inflationMonthHint: '每月通胀记录的日期统一为 15 日。',
+            inflationMonthHint: '15 日代表统计月份。连续同值的月份合并显示，缺失月份留空。',
             observedThrough: '截至',
             inflationSpanEdit: '此利率覆盖所显示的整个日期区间。修改会应用到整段；货币与起始月份固定。',
             inflationSpanDelete: '删除此日期区间内的全部月度记录？',
@@ -597,7 +616,7 @@
             closedAccountMessage: '账户已归档。',
             closeAccountDesc: '以当前账面金额作为最终估值，并保留账户的流水和转账历史。',
             reportScope: '账户或组合', reportPeriod: '报告期间', reportDataThrough: '数据截至',
-            reportReviewed: '已由账户所有者核对', reportCalculationVersion: '计算版本',
+            reportReviewed: '已由账户所有者核对',
             cashflowSnapshotFx: '此处历史收支按报告所用的参考汇率折算。',
             periodHistoricalFx: '外币金额按各笔估值或现金流发生日的历史汇率换算。',
             nominalProfit: '期间名义盈亏',
@@ -622,7 +641,26 @@
             current: '当前',
             targetRange: '目标区间',
             inflationMonitor: '通胀监测',
-            inflationDesc: '由应用服务器提供的参考通胀数据。',
+            inflationDesc: '按币种查看各经济体消费价格的同比变化。',
+            inflationSources: '数据来源与计算方法',
+            inflationHow: '通胀率从哪里来？',
+            inflationMetric: '消费价格 · 月度同比',
+            inflationAccess: '只读',
+            inflationAdmin: '管理员',
+            inflationMethod: '采用居民消费价格指数（CPI），欧元区采用调和消费价格指数（HICP）。优先使用发布机构公布的同比值。美国和加拿大使用月度指数计算。',
+            inflationFormula: '（本月指数 ÷ 上年同月指数 − 1）× 100%',
+            inflationOrigin: 'Trading Economics 汇总各地发布的数据。下方列出本次导入使用的来源，管理员之后可以手动调整记录。',
+            inflationChecked: '来源核对日期',
+            inflationGaps: '美国 2025 年 10 月缺少 CPI，2026 年 10 月也因此缺少同比基数。',
+            inflationGapLink: '查看美国劳工统计局说明',
+            inflationCompare: '各币种最新读数',
+            inflationHistorical: '同月对比',
+            inflationHistory: '月度记录',
+            inflationIntervals: '个区间',
+            inflationNone: '所选范围内暂无数据，缺失月份不沿用上月数值。',
+            inflationFind: '查询',
+            inflationSourceLabel: '查看来源',
+            inflationComparisonHint: '按各自标注的月份，与上年同月比较。',
             rate: '通胀率',
             latestReading: '最新读数',
             averageRate: '平均通胀率',
@@ -1099,6 +1137,7 @@
         state.riskFilter = state.txType = state.txPlatform = 'all';
         state.txSection = 'cashflow';
         state.inflationCurrency = 'all';
+        state.inflationMonth = '';
     }
 
     function toast(message, type = 'good', title = type === 'good' ? t('success') : t('error')) {
@@ -1147,10 +1186,6 @@
             state.page = page;
             render();
         }
-    }
-
-    function safeFilename(name) {
-        return String(name).replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
     }
 
     function download(name, content, type = 'application/json') {
@@ -1675,7 +1710,7 @@
     }
 
     async function loadInflation(force = false) {
-        const filter = {page: state.inflationPage, pageSize: PAGE_SIZE, currency: state.inflationCurrency, sortBy: state.inflationSort.by, sortDirection: state.inflationSort.direction};
+        const filter = {page: state.inflationPage, pageSize: PAGE_SIZE, currency: state.inflationCurrency, referenceMonth: state.inflationMonth, sortBy: state.inflationSort.by, sortDirection: state.inflationSort.direction};
         const cacheKey = JSON.stringify(filter);
         if (state.inflation?.cacheKey === cacheKey && !force) return state.inflation;
         const data = await readData('/getInflationRatesData', {json: filter});
@@ -2366,7 +2401,7 @@
           ${subtitle ? `<div class="card-subtitle">${subtitle}</div>` : ''}</div></div>
           ${selectors}
           ${period?.reviewStatus === 'OWNER_RECONCILED' ? `<p class="card-subtitle">${t('reportDataThrough')} ${esc(period.dataThrough)} · ${t('reportReviewed')}
-              ${period.reviewedOn ? ' ' + esc(period.reviewedOn) : ''} · ${t('reportCalculationVersion')} ${esc(period.calculationVersion)}</p>` : ''}
+              ${period.reviewedOn ? ' ' + esc(period.reviewedOn) : ''}</p>` : ''}
           ${period?.fxSource ? `<p class="card-subtitle">${t('periodHistoricalFx')} ${esc(period.fxSource)}</p>` : ''}
           ${nominal ? `<div class="metric-list">${nominal}${benchmark}${returns}</div>` : ''}
           ${status ? `<p class="card-subtitle">${t(status)}</p>` : ''}
@@ -2480,15 +2515,96 @@
         });
     }
 
+    // Preserve administrator-entered hundredths, including negative and zero readings.
+    const inflationPercent = value => `${num(value).toFixed(2).replace(/0$/, '')}%`;
+
+    function sourceLink(url, label) {
+        if (!/^https:\/\//.test(url)) return esc(label);
+        return `<a href="${attr(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} <span aria-hidden="true">↗</span></a>`;
+    }
+
+    function showInflationSources(currency) {
+        const catalog = state.inflation?.sourceCatalog;
+        if (!catalog?.series) return;
+        const codes = Object.keys(catalog.series);
+        const selected = codes.includes(currency) ? currency : codes[0];
+        const body = `<div class="cpi-method">
+            <p>${t('inflationMethod')}</p><div class="cpi-formula">${t('inflationFormula')}</div>
+            <p>${t('inflationMonthHint')} ${t('inflationOrigin')}</p>
+          </div>
+          <div class="cpi-pills" role="group" aria-label="${t('currency')}">
+            ${codes.map(code => `<button type="button" class="btn btn-sm" data-source-code="${attr(code)}">${esc(code)}</button>`).join('')}
+          </div>
+          <div id="inflationReferences" aria-live="polite"></div>`;
+        showModal(t('inflationHow'), `${t('inflationChecked')} · ${catalog.asOf}`, body,
+            `<button class="btn btn-secondary" data-close-modal>${t('close')}</button>`, 'cpi-sources');
+        const buttons = $$('[data-source-code]');
+        const display = code => {
+            buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sourceCode === code)));
+            const parts = [...catalog.series[code]].reverse();
+            $('#inflationReferences').innerHTML = parts.map(part => `<article class="cpi-reference">
+                <div>${sourceLink(part.url, part.source)}<time>${esc(part.start === part.end ? part.start : part.start + ' – ' + part.end)}</time></div>
+                <p>${esc(part[state.lang])}</p><small>${esc(part.code)}</small>
+              </article>`).join('') + (code === 'USD' && catalog.gaps?.USD?.length
+                ? `<p class="cpi-gap">${t('inflationGaps')} ${sourceLink(catalog.gapUrl, t('inflationGapLink'))}</p>` : '');
+        };
+        buttons.forEach(b => b.addEventListener('click', () => display(b.dataset.sourceCode)));
+        display(selected);
+    }
+
     function renderInflation() {
         const data = state.inflation;
         const rows = data?.items || [];
         const canEdit = data?.canEdit === true;
         const currencies = data?.currencies || DEFAULTS.currencies;
-        return `<div>
-          <section class="hero-card"><div class="eyebrow">${t('inflationMonitor')}</div><h2>${t('inflationMonitor')}</h2><p>${t('inflationDesc')}</p><div class="hero-meta"><div class="hero-stat"><small>${t('records')}</small><strong>${num(data?.total)}</strong></div><div class="hero-stat"><small>${t('page')}</small><strong>${num(data?.page) || 1}</strong></div></div></section>
-          <div class="page-actions" style="margin-top:18px"><div class="page-actions-left"><label for="inflationCurrency">${t('currency')}</label><select class="select filter-select" id="inflationCurrency"><option value="all">${t('allCurrencies')}</option>${currencies.map(code => `<option value="${attr(code)}" ${state.inflationCurrency === code ? 'selected' : ''}>${esc(code)}</option>`).join('')}</select></div><div class="page-actions-right"><button class="btn btn-secondary" id="refreshInflation">${icon('refresh')}${t('refresh')}</button>${canEdit ? `<button class="btn btn-primary" id="addInflationButton">${icon('plus')}${t('addInflationRate')}</button>` : ''}</div></div>
-          <div class="report-grid"><article class="card table-card"><div class="card-head" style="padding:20px 20px 0"><div><h3 class="card-title">${t('inflation')}</h3><div class="card-subtitle">${t('inflationMonthHint')}</div></div></div>${rows.length ? `<div class="table-scroll"><table><thead><tr>${sortHeading(t('date'), 'inflation', 'date')}${sortHeading(t('rate'), 'inflation', 'rate')}${sortHeading(t('currency'), 'inflation', 'currency')}${canEdit ? `<th>${t('actions')}</th>` : ''}</tr></thead><tbody>${rows.map(x => `<tr><td>${inflationDateCell(x)}</td><td><span class="chip ${num(x.rate) >= 3 ? 'warn' : 'good'}">${pct(x.rate)}</span></td><td>${esc(x.currency)}</td>${canEdit ? `<td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-edit-inflation="${attr(rowKey(x))}">${icon('edit')}${t('edit')}</button><button class="btn btn-danger btn-sm" data-delete-inflation="${attr(rowKey(x))}">${icon('trash')}${t('delete')}</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>` : renderEmpty(t('noData'), t('noDataDesc'))}${pagination(data, 'inflation')}</article><article class="card card-pad"><div class="card-head"><div><h3 class="card-title">${t('realValueHint')}</h3></div></div><div class="insight good"><span class="insight-icon">${icon('info')}</span><div><strong>${t('realValueHint')}</strong><p>${t('realValueHintDesc')}</p></div></div>${renderInflationBars(rows.slice(0, 12))}</article></div>
+        const hasSources = Boolean(data?.sourceCatalog?.series);
+        const table = `<div class="table-scroll"><table><thead><tr>
+            ${sortHeading(t('date'), 'inflation', 'date')}${sortHeading(t('rate'), 'inflation', 'rate')}
+            ${sortHeading(t('currency'), 'inflation', 'currency')}${canEdit ? `<th>${t('actions')}</th>` : ''}
+          </tr></thead><tbody>${rows.map(x => `<tr>
+            <td>${inflationDateCell(x)}</td><td><strong class="cpi-rate">${inflationPercent(x.rate)}</strong></td>
+            <td>${hasSources ? `<button class="cpi-code" data-cpi-source="${attr(x.currency)}" aria-label="${t('inflationSourceLabel')} ${attr(x.currency)}">${esc(x.currency)}${icon('info')}</button>` : esc(x.currency)}</td>
+            ${canEdit ? `<td><div class="row-actions">
+              <button class="btn btn-ghost btn-sm" data-edit-inflation="${attr(rowKey(x))}" aria-label="${t('edit')}">${icon('edit')}<span>${t('edit')}</span></button>
+              <button class="btn btn-danger btn-sm" data-delete-inflation="${attr(rowKey(x))}" aria-label="${t('delete')}">${icon('trash')}<span>${t('delete')}</span></button>
+            </div></td>` : ''}
+          </tr>`).join('')}</tbody></table></div>`;
+        return `<div class="cpi-view">
+          <section class="hero-card cpi-hero">
+            <div><div class="eyebrow">${t('inflationMetric')}</div><h2>${t('inflationMonitor')}</h2>
+              <p>${t('inflationMonthHint')}</p></div>
+            <div class="cpi-tools">
+              ${hasSources ? `<button class="btn btn-secondary" data-cpi-source="${attr(state.inflationCurrency)}">${icon('database')}${t('inflationSources')}</button>` : ''}
+              <small>${icon(canEdit ? 'shield' : 'lock')}${t(canEdit ? 'inflationAdmin' : 'inflationAccess')}</small>
+            </div>
+          </section>
+          <div class="page-actions">
+            <form class="page-actions-left" id="inflationLookup">
+              <select class="select filter-select" id="inflationCurrency" aria-label="${t('currency')}"><option value="all">${t('allCurrencies')}</option>
+                ${currencies.map(code => `<option value="${attr(code)}" ${state.inflationCurrency === code ? 'selected' : ''}>${esc(code)}</option>`).join('')}
+              </select>
+              <input class="input" type="month" id="inflationMonth" aria-label="${t('month')}" min="1000-01" max="9999-12" placeholder="YYYY-MM" pattern="[1-9][0-9]{3}-(0[1-9]|1[0-2])" value="${attr(state.inflationMonth)}">
+              <button class="btn btn-secondary" type="submit" aria-label="${t('inflationFind')}">${icon('search')}<span>${t('inflationFind')}</span></button>
+              ${state.inflationMonth || state.inflationCurrency !== 'all' ? `<button class="btn btn-ghost btn-sm" type="button" id="clearInflation">${t('clearFilters')}</button>` : ''}
+            </form>
+            <div class="page-actions-right">
+              <button class="btn btn-secondary" id="refreshInflation">${icon('refresh')}${t('refresh')}</button>
+              ${canEdit ? `<button class="btn btn-primary" id="addInflationButton">${icon('plus')}${t('addInflationRate')}</button>` : ''}
+            </div>
+          </div>
+          <div class="report-grid">
+            <article class="card table-card">
+              <div class="card-head"><h3 class="card-title">${t('inflationHistory')}</h3><span class="chip">${num(data?.total).toLocaleString(state.lang)} ${t('inflationIntervals')}</span></div>
+              ${rows.length ? table : renderEmpty(t('noData'), t('inflationNone'))}
+              ${pagination(data, 'inflation')}
+            </article>
+            <aside class="card card-pad">
+              <div class="card-head"><div><h3 class="card-title">${t(state.inflationMonth ? 'inflationHistorical' : 'inflationCompare')}</h3>
+              <div class="card-subtitle">${t('inflationComparisonHint')}</div></div></div>
+              ${renderInflationBars(data?.comparison || [])}
+              <div class="insight"><span class="insight-icon">${icon('info')}</span><div><strong>${t('realValueHint')}</strong><p>${t('realValueHintDesc')}</p></div></div>
+            </aside>
+          </div>
         </div>`;
     }
 
@@ -2508,17 +2624,35 @@
     }
 
     function renderInflationBars(rows) {
-        if (!rows.length) return '';
-        const max = Math.max(...rows.map(x => Math.abs(num(x.rate))), 1);
-        return `<div class="progress-list" style="margin-top:18px">${rows.map(x => `<div><div class="progress-item-head"><strong>${esc(monthName(monthNumber(x.month)))} ${esc(x.year)} · ${esc(x.currency)}</strong><span>${pct(x.rate)}</span></div><div class="progress-bar"><span style="--value:${Math.abs(num(x.rate)) / max * 100}%"></span></div></div>`).join('')}</div>`;
+        if (!rows.length) return `<p class="cpi-gap">${t('inflationNone')}</p>`;
+        const low = Math.min(0, ...rows.map(x => num(x.rate)));
+        const high = Math.max(0, ...rows.map(x => num(x.rate)));
+        const scale = 100 / (high - low || 1);
+        return `<div class="cpi-chart">${[...rows].sort((a, b) => num(b.rate) - num(a.rate)).map(x => {
+            const rate = num(x.rate);
+            return `<button type="button" data-cpi-filter="${attr(x.currency)}" aria-pressed="${state.inflationCurrency === x.currency}">
+              <strong>${esc(x.currency)}</strong><small>${esc(x.month)}</small>
+              <span class="cpi-track" aria-hidden="true" style="--zero:${-low * scale}%"><i style="left:${(Math.min(0, rate) - low) * scale}%;width:${Math.abs(rate) * scale}%;background:var(${rate < 0 ? '--brand-2' : '--brand'})"></i></span>
+              <span class="cpi-rate">${inflationPercent(x.rate)}</span></button>`;
+        }).join('')}</div>`;
     }
 
     function bindInflation() {
-        $('#inflationCurrency')?.addEventListener('change', e => {
-            state.inflationCurrency = e.target.value;
+        const lookup = (currency, month) => {
+            state.inflationCurrency = currency;
+            state.inflationMonth = month;
             state.inflationPage = 1;
             renderPage();
+        };
+        $('#inflationLookup')?.addEventListener('submit', event => {
+            event.preventDefault();
+            lookup($('#inflationCurrency').value, $('#inflationMonth').value);
         });
+        $('#inflationCurrency')?.addEventListener('change', () => $('#inflationLookup').requestSubmit());
+        $('#clearInflation')?.addEventListener('click', () => lookup('all', ''));
+        $$('[data-cpi-source]').forEach(b => b.addEventListener('click', () => showInflationSources(b.dataset.cpiSource)));
+        $$('[data-cpi-filter]').forEach(b => b.addEventListener('click', () =>
+            lookup(state.inflationCurrency === b.dataset.cpiFilter ? 'all' : b.dataset.cpiFilter, state.inflationMonth)));
         $('#refreshInflation')?.addEventListener('click', async () => {
             try {
                 await loadInflation(true);
@@ -2540,7 +2674,7 @@
         const selectedCurrency = item?.currency || (state.inflationCurrency !== 'all' ? state.inflationCurrency : overviewStats().currency) || currencies[0];
         const span = hasInflationSpan(item);
         const currencyField = selectField('currency', t('currency'), currencies, selectedCurrency);
-        const body = `<form id="inflationForm" class="form-grid" novalidate>${item ? `<input type="hidden" name="id" value="${attr(item.id)}">` : ''}<div class="form-group"><label class="form-label" for="rate">${t('rate')}</label><input class="input" id="rate" name="rate" type="number" step="0.01" value="${attr(item?.rate ?? '')}" required></div>${span ? currencyField.replace('<select ', '<select disabled ') : currencyField}<div class="form-group full"><label class="form-label" for="date">${t('date')}</label><input class="input" id="date" name="date" type="month" ${span ? 'disabled' : ''} value="${attr(item?.date?.slice(0, 7) || new Date().toISOString().slice(0, 7))}" required></div><p class="form-group full data-note">${t(span ? 'inflationSpanEdit' : 'inflationMonthHint')}${span ? ` ${esc(item.date)} – ${esc(item.observedThrough)}` : ''}</p></form>`;
+        const body = `<form id="inflationForm" class="form-grid" novalidate>${item ? `<input type="hidden" name="id" value="${attr(item.id)}">` : ''}<div class="form-group"><label class="form-label" for="rate">${t('rate')}</label><input class="input" id="rate" name="rate" type="number" step="0.01" value="${attr(item?.rate ?? '')}" required></div>${span ? currencyField.replace('<select ', '<select disabled ') : currencyField}<div class="form-group full"><label class="form-label" for="date">${t('date')}</label><input class="input" id="date" name="date" type="month" ${span ? 'disabled' : ''} value="${attr(item?.date?.slice(0, 7) || state.inflationMonth || new Date().toISOString().slice(0, 7))}" required></div><p class="form-group full data-note">${t(span ? 'inflationSpanEdit' : 'inflationMonthHint')}${span ? ` ${esc(item.date)} – ${esc(item.observedThrough)}` : ''}</p></form>`;
         showModal(item ? t('editInflationRate') : t('addInflationRate'), t('inflationDesc'), body, `<button class="btn btn-ghost" data-close-modal>${t('cancel')}</button><button class="btn btn-primary" id="saveInflationRate">${icon('check')}${item ? t('update') : t('add')}</button>`);
         if (!bindSnapshotForm('inflationForm', item || state.inflation)) return;
         $('#saveInflationRate')?.addEventListener('click', () => saveInflationRate(item));

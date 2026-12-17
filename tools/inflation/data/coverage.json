@@ -1,173 +1,141 @@
 {
-  "accessed_at": "2026-10-17",
-  "date_semantics": "Reference month represented on its 15th day; not the actual release date",
-  "rate_semantics": "Headline year-on-year inflation in percentage points, not MoM, index level, forecast or core inflation",
-  "deduplication": "Only consecutive calendar months with exactly equal observed rates are collapsed; keep the earliest month. Missing months break a run.",
-  "raw_evidence_sha256": "91680426b84918bf774ce3d462d4bff8b465b90ce1ca51655d3318c481893b6a",
-  "total_raw_observations": 1096,
-  "total_change_points": 932,
+  "accessed_at": "2026-12-17",
+  "raw_evidence_sha256": "12d0c8aa16e6ee084717612824ee0217a06785e406e72105825017ea16b0c053",
+  "total_raw_observations": 8577,
+  "total_change_points": 7159,
   "currencies": [
     {
       "currency": "USD",
-      "country": "United States",
-      "source_url": "https://tradingeconomics.com/united-states/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "U.S. Bureau of Labor Statistics",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-10-15",
-      "reference_month_end": "2026-09-15",
-      "raw_observations": 119,
-      "change_points": 108,
+      "reference_month_start": "1914-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 1353,
+      "change_points": 1084,
       "missing_reference_months": [
-        "2025-10-15"
-      ],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+        "2025-10-15",
+        "2026-10-15"
+      ]
     },
     {
       "currency": "GBP",
-      "country": "United Kingdom",
-      "source_url": "https://tradingeconomics.com/united-kingdom/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Office for National Statistics",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-09-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 120,
-      "change_points": 100,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1916-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 1331,
+      "change_points": 1105,
+      "missing_reference_months": []
     },
     {
       "currency": "CNY",
-      "country": "China",
-      "source_url": "https://tradingeconomics.com/china/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "National Bureau of Statistics of China",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-10-15",
-      "reference_month_end": "2026-09-15",
-      "raw_observations": 120,
-      "change_points": 108,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1996-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 371,
+      "change_points": 346,
+      "missing_reference_months": []
     },
     {
       "currency": "EUR",
-      "country": "Euro Area",
-      "source_url": "https://tradingeconomics.com/euro-area/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Eurostat",
-      "frequency": "monthly",
-      "measure": "headline_hicp_yoy",
-      "reference_month_start": "2016-10-15",
-      "reference_month_end": "2026-09-15",
-      "raw_observations": 120,
-      "change_points": 106,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1997-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 359,
+      "change_points": 293,
+      "missing_reference_months": []
     },
     {
       "currency": "JPY",
-      "country": "Japan",
-      "source_url": "https://tradingeconomics.com/japan/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Ministry of Internal Affairs and Communications",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-09-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 120,
-      "change_points": 102,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1947-08-15",
+      "reference_month_end": "2026-10-15",
+      "raw_observations": 951,
+      "change_points": 855,
+      "missing_reference_months": []
     },
     {
       "currency": "HKD",
-      "country": "Hong Kong",
-      "source_url": "https://tradingeconomics.com/hong-kong/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Census and Statistics Department, Hong Kong",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-09-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 120,
-      "change_points": 97,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1965-09-15",
+      "reference_month_end": "2026-10-15",
+      "raw_observations": 734,
+      "change_points": 667,
+      "missing_reference_months": []
     },
     {
       "currency": "AUD",
-      "country": "Australia",
-      "source_url": "https://tradingeconomics.com/australia/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Australian Bureau of Statistics",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2025-04-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 17,
-      "change_points": 16,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "2018-09-15",
+      "reference_month_end": "2026-10-15",
+      "raw_observations": 98,
+      "change_points": 87,
+      "missing_reference_months": []
     },
     {
       "currency": "CAD",
-      "country": "Canada",
-      "source_url": "https://tradingeconomics.com/canada/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Statistics Canada",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-09-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 120,
-      "change_points": 107,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1915-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 1343,
+      "change_points": 952,
+      "missing_reference_months": []
     },
     {
       "currency": "CHF",
-      "country": "Switzerland",
-      "source_url": "https://tradingeconomics.com/switzerland/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Swiss Federal Statistical Office",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-10-15",
-      "reference_month_end": "2026-09-15",
-      "raw_observations": 120,
-      "change_points": 92,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1922-01-15",
+      "reference_month_end": "2026-11-15",
+      "raw_observations": 1259,
+      "change_points": 1069,
+      "missing_reference_months": []
     },
     {
       "currency": "SGD",
-      "country": "Singapore",
-      "source_url": "https://tradingeconomics.com/singapore/inflation-cpi",
-      "upstream_publisher_as_named_by_te": "Statistics Singapore",
-      "frequency": "monthly",
-      "measure": "headline_cpi_yoy",
-      "reference_month_start": "2016-09-15",
-      "reference_month_end": "2026-08-15",
-      "raw_observations": 120,
-      "change_points": 96,
-      "missing_reference_months": [],
-      "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-      "full_history_complete": false,
-      "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed."
+      "reference_month_start": "1962-01-15",
+      "reference_month_end": "2026-10-15",
+      "raw_observations": 778,
+      "change_points": 701,
+      "missing_reference_months": []
+    }
+  ],
+  "revisions_from_chart": [
+    {
+      "currency": "USD",
+      "date": "2023-05-15",
+      "previous": "4.10",
+      "revised": "4.00"
+    },
+    {
+      "currency": "EUR",
+      "date": "2022-06-15",
+      "previous": "8.70",
+      "revised": "8.60"
+    },
+    {
+      "currency": "EUR",
+      "date": "2022-08-15",
+      "previous": "9.20",
+      "revised": "9.10"
+    },
+    {
+      "currency": "EUR",
+      "date": "2023-01-15",
+      "previous": "8.70",
+      "revised": "8.60"
+    },
+    {
+      "currency": "EUR",
+      "date": "2023-04-15",
+      "previous": "7.00",
+      "revised": "6.90"
+    },
+    {
+      "currency": "HKD",
+      "date": "2020-10-15",
+      "previous": "-0.20",
+      "revised": "-0.40"
+    },
+    {
+      "currency": "HKD",
+      "date": "2020-11-15",
+      "previous": "-0.20",
+      "revised": "-0.30"
+    },
+    {
+      "currency": "HKD",
+      "date": "2020-12-15",
+      "previous": "-0.70",
+      "revised": "-1.00"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Monthly inflation maintenance
 
-This tool merges the documented Trading Economics observations into the existing inflation table. The full source manifest and public-access limitations are in `data/SOURCE_NOTES.md`. Values are monthly headline **year-on-year percentages**, with reference months normalized to their 15th day. EUR uses headline HICP. Values are exact decimals with at most two decimal places; zero and negative inflation are valid.
+This tool merges monthly observations from statistical agencies and documented historical series. See [source coverage and caveats](data/SOURCE_NOTES.md). Values are monthly headline **year-on-year percentages**, with reference months normalized to their 15th day. EUR uses headline HICP. Values are exact decimals with at most two decimal places; zero and negative inflation are valid.
 
 The importer preserves existing observations outside the supplied source months. A source observation replaces a conflicting existing value for that same currency and month, and the dry-run report lists both values. If old rows disagree with one another for a month, the importer resolves them only when the supplied verified source explicitly covers that month and separately reports every old value. Conflicting old months outside source coverage stop the operation. Missing months are not invented or carried forward. Only adjacent known months with identical values are combined; `OBSERVED_THROUGH` preserves the final month of each combined interval. Existing rows without that field count only as observations of their own month.
 
@@ -28,7 +28,7 @@ python3 tools/inflation/import_inflation.py --apply --maintenance --backup-dir /
 
 Before applying, run the project's `DatabaseService.CreateAllTables` maintenance entry point against a backed-up database and allow its `SetIds` consistency check to finish. The importer requires the existing `OBSERVED_THROUGH` and immutable `GENERATION` columns, unique currency/date index, `INFLATION_SERIES_LOCK`, `ID_ALLOCATION_STATE`, and `ID_RECOVERY_RANGES`. It does not execute schema changes or migrate obsolete negative counters. `--maintenance` confirms that incompatible old application instances and importers are stopped.
 
-`--apply` locks the inflation series first, then its allocator, matching the Java application. It writes and verifies an exclusive mode-0600 backup of the locked inflation rows (including generations), explicit recycle pool, allocation high-water state, and recovery ranges before any mutation. The importer updates only changed intervals and explicitly deletes/recycles superseded starts. Existing currency/start identities retain their ID and generation. New starts receive a fresh UUID generation and the smallest safe ID from the explicit pool or recovery ranges; only an empty pool permits current `MAX(ID)+1`. Newly deleted IDs may be reused within that same transaction. It never replaces the entire table. Repeating an identical import leaves observations and identity metadata unchanged.
+`--apply` locks the atomic snapshot guard when present, then the inflation series and its allocator in application order. A changed import advances the guard and business revision together. A repeated identical import leaves both untouched. It writes and verifies an exclusive mode-0600 backup of the locked inflation rows (including generations), explicit recycle pool, allocation high-water state, and recovery ranges before any mutation. The importer updates only changed intervals and explicitly deletes/recycles superseded starts. Existing currency/start identities retain their ID and generation. New starts receive a fresh UUID generation and the smallest safe ID from the explicit pool or recovery ranges; only an empty pool permits current `MAX(ID)+1`. Newly deleted IDs may be reused within that same transaction. It never replaces the entire table. Repeating an identical import leaves observations and identity metadata unchanged.
 
 Data changes, ID claims, recycling, and high-water updates commit together after exact monthly read-back and active/reusable-ID checks. Backup, insertion, deletion, or verification failure rolls back the whole transaction. Declared references to removed inflation intervals stop the import instead of relying on foreign-key cascading deletes.
 
@@ -36,7 +36,7 @@ Keep the private backup outside the web application and source archive. Restorat
 
 New administrator CRUD operations use the same series lock and preserve these interval rules. Adding an already covered month with the same rate is idempotent. A different rate returns 409 and requires editing/deleting the existing interval first. Editing a multi-month interval changes its entire rate while keeping its dates and currency; moving those fields returns 400. Deleting a row deletes its full displayed interval. Adjacent identical known intervals merge automatically while gaps remain gaps.
 
-Reproduce the source CSVs from captured public chart tooltips:
+Rebuild the source CSVs offline from the extracted observations and compare with the archived chart:
 
 ```sh
 python3 tools/inflation/data/build_dataset.py

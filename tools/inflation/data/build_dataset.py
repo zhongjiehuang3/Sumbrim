@@ -1,28 +1,17 @@
 #!/usr/bin/env python3
-"""Validate captured public chart text and rebuild the normalized CPI dataset."""
+"""Rebuild the monthly dataset offline and audit the original Trading Economics capture."""
 import csv
 import datetime as dt
 import hashlib
 import json
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ACCESSED_AT = "2026-10-17"
+CATALOG = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
-SOURCES = {
-    "USD": ("united-states", "United States", "U.S. Bureau of Labor Statistics"),
-    "GBP": ("united-kingdom", "United Kingdom", "Office for National Statistics"),
-    "CNY": ("china", "China", "National Bureau of Statistics of China"),
-    "EUR": ("euro-area", "Euro Area", "Eurostat"),
-    "JPY": ("japan", "Japan", "Ministry of Internal Affairs and Communications"),
-    "HKD": ("hong-kong", "Hong Kong", "Census and Statistics Department, Hong Kong"),
-    "AUD": ("australia", "Australia", "Australian Bureau of Statistics"),
-    "CAD": ("canada", "Canada", "Statistics Canada"),
-    "CHF": ("switzerland", "Switzerland", "Swiss Federal Statistical Office"),
-    "SGD": ("singapore", "Singapore", "Statistics Singapore"),
-}
+SOURCES = CATALOG["series"]
 FIELDS = ["currency", "date", "rate", "source", "source_url", "frequency", "measure", "accessed_at"]
 
 
@@ -70,63 +59,100 @@ def validate_recent(code, captured, monthly):
 
 def write_csv(name, rows, fields=FIELDS):
     with (ROOT / name).open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
 
+def read_observations(path):
+    observations = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            currency, date = row["currency"], row["month"] + "-15"
+            if dt.date.fromisoformat(date).isoformat() != date or date > CATALOG["asOf"]:
+                raise ValueError(f"Invalid calendar month {date}")
+            key = (currency, row["series"])
+            values = observations.setdefault(key, {})
+            value = Decimal(row["observation"])
+            if date in values or not value.is_finite():
+                raise ValueError(f"Duplicate or invalid observation for {key} {date}")
+            values[date] = value
+    return observations
+
+
+def rates(part, values):
+    if part["method"] == "index":
+        if any(x <= 0 for x in values.values()):
+            raise ValueError("Index levels must be positive")
+        # Use the same calendar month, never the twelfth earlier row across a gap.
+        rates_by_date = {}
+        for date, current in values.items():
+            previous = values.get(month_date(month_index(date) - 12))
+            if previous is not None:
+                rates_by_date[date] = ((current - previous) * 100 / previous).quantize(
+                    Decimal("0.1"), rounding=ROUND_HALF_UP)
+    elif part["method"] == "yoy":
+        rates_by_date = values
+    else:
+        raise ValueError("Unknown series method")
+    if min(rates_by_date)[:7] != part["start"] or max(rates_by_date)[:7] != part["end"]:
+        raise ValueError(f"Unexpected date range for {part['id']}")
+    for date, rate in sorted(rates_by_date.items()):
+        if rate <= -100 or rate > Decimal("999.99") or rate != rate.quantize(Decimal("0.01")):
+            raise ValueError(f"Invalid year-on-year rate at {date}")
+        yield date, format(rate if rate else Decimal(0), ".2f")
+
+
 def main():
-    raw_path = ROOT / "raw" / "visible-chart-evidence.json"
-    evidence = json.loads(raw_path.read_text(encoding="utf-8"))
-    assert set(evidence) == set(SOURCES), "The ten requested currencies are required"
-    all_rows, changes, coverage = [], [], []
-    for currency, (slug, country, publisher) in SOURCES.items():
-        captured = evidence[currency]
-        parsed = [parse_tooltip(item) for item in captured["history"]]
-        assert parsed == sorted(parsed), (currency, "nonchronological capture")
-        monthly = dict(parsed)
-        assert len(monthly) == len(parsed), (currency, "duplicate reference month")
-        assert all(date <= ACCESSED_AT for date in monthly), (currency, "future observation")
-        validate_recent(currency, captured, monthly)
-        expected = set(range(month_index(parsed[0][0]), month_index(parsed[-1][0]) + 1))
-        missing = sorted(month_date(i) for i in expected - {month_index(date) for date in monthly})
-        assert missing == (["2025-10-15"] if currency == "USD" else []), (currency, "unexpected gap", missing)
-        url = f"https://tradingeconomics.com/{slug}/inflation-cpi"
-        rows = [dict(zip(FIELDS, [currency, date, rate, "Trading Economics", url, "monthly", "headline_hicp_yoy" if currency == "EUR" else "headline_cpi_yoy", ACCESSED_AT])) for date, rate in parsed]
-        compact, previous = [], None
-        for row in rows:
-            same_run = previous is not None and row["rate"] == previous["rate"] and month_index(row["date"]) == month_index(previous["date"]) + 1
-            if same_run:
-                compact[-1]["observed_through"] = row["date"]
-            else:
-                compact.append({**row, "observed_through": row["date"]})
-            previous = row
+    raw_path = ROOT / "raw" / "observations.csv"
+    observations = read_observations(raw_path)
+    evidence = json.loads((ROOT / "raw" / "visible-chart-evidence.json").read_text(encoding="utf-8"))
+    if set(evidence) != set(SOURCES):
+        raise ValueError("Historical capture and catalog currencies differ")
+    all_rows, changes, coverage, corrections = [], [], [], []
+    for currency, parts in SOURCES.items():
+        rows, compact, previous = [], [], None
+        for part in parts:
+            values = observations.pop((currency, part["id"]))
+            for date, rate in rates(part, values):
+                if previous and date <= previous["date"]:
+                    raise ValueError(f"Overlapping releases for {currency} {date}")
+                row = dict(zip(FIELDS, (currency, date, rate, part["source"], part["url"],
+                                        "monthly", part["measure"], CATALOG["asOf"])))
+                rows.append(row)
+                if previous and previous["rate"] == rate and month_index(date) == month_index(previous["date"]) + 1:
+                    compact[-1]["observed_through"] = date
+                else:
+                    compact.append({**row, "observed_through": date})
+                previous = row
+
+        monthly = {row["date"]: row["rate"] for row in rows}
+        first, last = rows[0]["date"], rows[-1]["date"]
+        missing = [month_date(i) for i in range(month_index(first), month_index(last) + 1)
+                   if month_date(i) not in monthly]
+        if missing != [k + "-15" for k in CATALOG["gaps"].get(currency, [])]:
+            raise ValueError(f"Undocumented gap for {currency}: {missing}")
+
+        capture = evidence[currency]
+        archive = dict(parse_tooltip(item) for item in capture["history"])
+        validate_recent(currency, capture, archive)
+        for date, old in sorted(archive.items()):
+            if monthly[date] != old:
+                corrections.append(dict(currency=currency, date=date, previous=old, revised=monthly[date]))
         all_rows.extend(rows)
         changes.extend(compact)
-        coverage.append({
-            "currency": currency, "country": country, "source_url": url,
-            "upstream_publisher_as_named_by_te": publisher,
-            "frequency": "monthly", "measure": rows[0]["measure"],
-            "reference_month_start": rows[0]["date"], "reference_month_end": rows[-1]["date"],
-            "raw_observations": len(rows), "change_points": len(compact),
-            "missing_reference_months": missing,
-            "access_method": "Anonymous public 10Y chart; exact visible point tooltip text",
-            "full_history_complete": False,
-            "limitation": "MAX history requires a Trading Economics subscription; no protected history was accessed.",
-        })
+        coverage.append(dict(currency=currency, reference_month_start=first, reference_month_end=last,
+                             raw_observations=len(rows), change_points=len(compact), missing_reference_months=missing))
+
+    if observations:
+        raise ValueError(f"Unrecognized series {list(observations)}")
     write_csv("inflation_monthly_raw.csv", all_rows)
     write_csv("inflation_change_points.csv", changes, FIELDS + ["observed_through"])
-    result = {
-        "accessed_at": ACCESSED_AT,
-        "date_semantics": "Reference month represented on its 15th day; not the actual release date",
-        "rate_semantics": "Headline year-on-year inflation in percentage points, not MoM, index level, forecast or core inflation",
-        "deduplication": "Only consecutive calendar months with exactly equal observed rates are collapsed; keep the earliest month. Missing months break a run.",
-        "raw_evidence_sha256": hashlib.sha256(raw_path.read_bytes()).hexdigest(),
-        "total_raw_observations": len(all_rows), "total_change_points": len(changes),
-        "currencies": coverage,
-    }
-    (ROOT / "coverage.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({"raw": len(all_rows), "change_points": len(changes), "coverage": [{k: r[k] for k in ("currency", "reference_month_start", "reference_month_end", "raw_observations", "change_points", "missing_reference_months")} for r in coverage]}, ensure_ascii=False, indent=2))
+    result = dict(accessed_at=CATALOG["asOf"], raw_evidence_sha256=hashlib.sha256(raw_path.read_bytes()).hexdigest(),
+                  total_raw_observations=len(all_rows), total_change_points=len(changes),
+                  currencies=coverage, revisions_from_chart=corrections)
+    (ROOT / "coverage.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(all_rows)} observations, {len(changes)} intervals, {len(corrections)} revisions")
 
 
 if __name__ == "__main__":

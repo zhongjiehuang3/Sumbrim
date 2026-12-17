@@ -20,7 +20,9 @@ from urllib.parse import urlparse
 TABLE = "ANNUAL_INFLATION_RATES_IN_VARIOUS_CURRENCIES"
 RECORDER = "ID_RECORDER_" + TABLE
 MAX_ID = 2147483647
-SOURCES = dict(zip("USD GBP CNY EUR JPY HKD AUD CAD CHF SGD".split(), "united-states united-kingdom china euro-area japan hong-kong australia canada switzerland singapore".split()))
+CATALOG = json.loads((Path(__file__).resolve().parent / "data/sources.json").read_text(encoding="utf-8"))
+SOURCES = CATALOG["series"]
+
 
 
 def month(value):
@@ -43,7 +45,7 @@ def exact_rate(value):
         rounded = parsed.quantize(Decimal("0.01"))
         if parsed != rounded:
             raise ValueError("Rate has more than two decimal places")
-        return rounded
+        return rounded if rounded else Decimal("0.00")
     except InvalidOperation as error:
         raise ValueError("Invalid decimal inflation rate") from error
 
@@ -53,15 +55,18 @@ def load_csv(path):
     with Path(path).open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             currency = row["currency"]
-            expected_source = f"https://tradingeconomics.com/{SOURCES.get(currency, '')}/inflation-cpi"
-            expected_measure = "headline_hicp_yoy" if currency == "EUR" else "headline_cpi_yoy"
-            if currency not in SOURCES or row.get("source") != "Trading Economics" or row.get("source_url") != expected_source:
-                raise ValueError("Only the documented Trading Economics currency sources are accepted")
-            if row.get("frequency") != "monthly" or row.get("measure") != expected_measure:
-                raise ValueError("Expected monthly headline year-on-year inflation")
-            key = (currency, month(row["date"]))
-            if key[1] > dt.date.today():
-                raise ValueError("Future observations and forecasts are not accepted")
+            date = month(row["date"])
+            if date.isoformat() != row["date"] or date > dt.date.today():
+                raise ValueError("Expected a non-future reference month on its 15th day")
+            period = row["date"][:7]
+            parts = [part for part in SOURCES.get(currency, []) if part["start"] <= period <= part["end"]]
+            if len(parts) != 1 or period in CATALOG["gaps"].get(currency, []):
+                raise ValueError("Unknown currency, unsupported month or documented gap")
+            if (row.get("frequency") != "monthly" or row.get("accessed_at") != CATALOG["asOf"]
+                    or row.get("source_url") != parts[0]["url"]
+                    or any(row.get(key) != parts[0][key] for key in ("source", "measure"))):
+                raise ValueError("Observation does not match the documented monthly series")
+            key = (currency, date)
             value = exact_rate(row["rate"])
             if key in observations:
                 raise ValueError(f"Duplicate source month: {currency} {key[1]}")
@@ -299,6 +304,28 @@ def apply(cursor, rows, spans, links):
     return True
 
 
+def lock_revision(cursor):
+    """In atomic deployments acquire the same guard as a normal financial mutation."""
+    cursor.execute("SELECT COUNT(*) AS N FROM information_schema.TABLES "
+                   "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CLUSTER_ATOMIC_GUARD'")
+    if not cursor.fetchone()["N"]:
+        return None  # Standalone database with no clustered snapshot tokens.
+    cursor.execute("SELECT VERSION, DATA_REVISION FROM CLUSTER_ATOMIC_GUARD WHERE ID=1 FOR UPDATE")
+    guard = cursor.fetchone()
+    if not guard or not all(0 <= guard[key] < 2**63 - 1 for key in ("VERSION", "DATA_REVISION")):
+        raise ValueError("Missing or exhausted atomic revision guard")
+    return guard
+
+
+def advance_revision(cursor, guard):
+    if guard is None:
+        return
+    cursor.execute("UPDATE CLUSTER_ATOMIC_GUARD SET VERSION=VERSION+1, DATA_REVISION=DATA_REVISION+1 "
+                   "WHERE ID=1 AND VERSION=%s AND DATA_REVISION=%s", (guard["VERSION"], guard["DATA_REVISION"]))
+    if cursor.rowcount != 1:
+        raise ValueError("Atomic revision conflict")
+
+
 def import_observations(connection, source, source_hash, apply_changes=False, backup_dir=None, maintenance=False):
     """Own the complete transaction; a failed backup, mutation or verification rolls everything back."""
     if apply_changes and (not maintenance or backup_dir is None):
@@ -311,7 +338,8 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
             if apply_changes:
                 if not {"OBSERVED_THROUGH", "GENERATION"}.issubset(columns) or not has_unique:
                     raise ValueError("Run the updated schema migration and SetIds before applying inflation data")
-                # Match the Java service: series lock first, then the allocator lock, through commit.
+                guard = lock_revision(cursor)
+                # After the guard, lock the series and its allocator in application order.
                 cursor.execute("SELECT ID FROM INFLATION_SERIES_LOCK WHERE ID=1 FOR UPDATE")
                 if not cursor.fetchone():
                     raise ValueError("Inflation lock marker is unavailable")
@@ -347,6 +375,8 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
             cursor.execute(f"SELECT A.ID FROM {TABLE} A JOIN ID_RECOVERY_RANGES R ON R.TABLE_NAME=%s AND A.ID BETWEEN R.FIRST_ID AND R.LAST_ID LIMIT 1", (TABLE,))
             if cursor.fetchone():
                 raise ValueError("An occupied inflation ID remains in a recovery interval")
+            if changed:
+                advance_revision(cursor, guard)
             connection.commit()
             return report, {"status": "committed" if changed else "unchanged", "rows": len(verified), "backup": str(backup_file),
                             "conflicts_applied": len(report["conflicts"]), "existing_conflicts_resolved": len(report["existing_conflicts_resolved_by_source"])}

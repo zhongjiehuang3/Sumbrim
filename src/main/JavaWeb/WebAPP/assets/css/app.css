@@ -487,3 +487,65 @@ label.cookie-category-head { cursor: pointer; }
 .session-clock[data-state="expired"] i { background: #dc5865; }
 .session-clock[data-state="expired"] [data-session-state] { color: var(--danger, #b33643); }
 .auth-showcase .session-clock { align-self: flex-start; }
+
+/* Inflation history and the shared source guide. */
+.cpi-view { font-variant-numeric: tabular-nums; }
+.cpi-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; background: linear-gradient(112deg, color-mix(in srgb, var(--brand) 12%, var(--panel-solid)), var(--panel-solid)); }
+.cpi-hero::after { pointer-events: none; }
+.cpi-hero p { font-size: .86rem; }
+.cpi-tools { display: grid; justify-items: end; gap: 10px; z-index: 1; }
+.cpi-tools small { display: flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); }
+.cpi-tools small svg, .cpi-code svg { width: 14px; height: 14px; }
+.cpi-view .page-actions { margin: 18px 0; }
+.cpi-view input[type="month"] { width: 174px; min-height: 42px; color-scheme: dark; }
+html[data-theme="light"] .cpi-view input[type="month"] { color-scheme: light; }
+.cpi-view .report-grid { grid-template-columns: minmax(0, 1.65fr) minmax(312px, 1fr); align-items: start; }
+.cpi-view .table-card .card-head { padding: 18px 18px 0; margin-bottom: 8px; }
+.cpi-view .table-scroll { max-height: 74vh; }
+.cpi-view td { padding: 10px 15px; }
+.cpi-view th { z-index: 1; }
+.cpi-view .cpi-rate { font-size: .86rem; font-weight: 680; }
+.cpi-code { border: 0; display: inline-flex; padding: 6px 0; gap: 7px; background: transparent; cursor: pointer; align-items: center; color: var(--brand); font-weight: 700; }
+.cpi-code:hover, .cpi-sources a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cpi-chart { display: grid; gap: 3px; margin: 4px -8px 18px; }
+.cpi-chart button { display: grid; grid-template-columns: 32px 53px 1fr 56px; align-items: center; gap: 6px; border: none; border-radius: 9px; padding: 11px 8px; font-size: .8rem; cursor: pointer; text-align: left; background: none; }
+.cpi-chart button:hover, .cpi-chart button[aria-pressed="true"] { background: var(--line); }
+.cpi-chart small { color: var(--muted); }
+.cpi-track { height: 6px; border-radius: 8px; background: var(--line); position: relative; }
+.cpi-track::after { content: ''; position: absolute; left: var(--zero); top: -3px; height: 12px; border-left: 1px solid var(--muted); }
+.cpi-track i { position: absolute; height: 100%; border-radius: 8px; }
+.cpi-chart .cpi-rate { text-align: right; }
+.cpi-sources .modal-body { font-size: .87rem; line-height: 1.7; }
+.cpi-method p, .cpi-reference p { margin: 0; }
+.cpi-method p:last-child, .cpi-gap, .cpi-reference small, .cpi-reference time { color: var(--muted); font-size: .78rem; }
+.cpi-formula { text-align: center; padding: 12px; margin: 14px 0; background: var(--line); font-weight: 650; border-radius: 12px; }
+.cpi-pills { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; margin: 18px 0; }
+.cpi-pills .btn { background: transparent; border: 1px solid var(--line-strong); padding: 9px 0; }
+.cpi-pills .btn:hover { background: var(--line); }
+.cpi-pills .btn[aria-pressed="true"] { background: var(--brand); color: var(--panel-solid); }
+.cpi-reference { padding: 13px 0; border-top: 1px solid var(--line); }
+.cpi-reference > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; justify-content: space-between; margin-bottom: 4px; }
+.cpi-sources a { color: var(--brand); font-weight: 750; }
+.cpi-reference time { font-variant-numeric: tabular-nums; }
+.cpi-gap { margin: 0 0 10px; }
+@media (max-width: 1240px) {
+  .cpi-view .row-actions button[data-edit-inflation] span, .cpi-view .row-actions button[data-delete-inflation] span { display: none; }
+}
+@media (max-width: 1090px) {
+  .cpi-view .report-grid { grid-template-columns: minmax(0, 1fr); }
+  .cpi-hero { gap: 14px; }
+  .cpi-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+}
+@media (max-width: 620px) {
+  .cpi-view .page-actions-left { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.26fr) auto; gap: 6px; }
+  .cpi-view input[type="month"], .cpi-view .filter-select { width: 100%; min-width: 0; padding: 6px; font-size: .78rem; }
+  .cpi-view .page-actions-left .btn span { display: none; }
+  .cpi-view #clearInflation { grid-column: 1/-1; }
+  .cpi-view td, .cpi-view th { padding: 10px 6px; font-size: .71rem; }
+  .cpi-view .table-sort { gap: 2px; }
+  .cpi-view .row-actions .btn { padding: 6px; }
+  .cpi-view .cpi-rate { font-size: .78rem; }
+  .cpi-code { gap: 3px; }
+  .cpi-view .cell-sub { white-space: normal; max-width: 88px; }
+  .cpi-sources .modal-body { padding: 14px 16px; }
+}

@@ -1,0 +1,62 @@
+{
+  "bls-cpi-u": {
+    "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS",
+    "sha256": "f6db628852b6dc4cb4a7b5c881ccaba61f2ea12edbf7fb16df564b3017be4876"
+  },
+  "bis-cpi": {
+    "url": "https://data.bis.org/static/bulk/WS_LONG_CPI_csv_col.zip",
+    "sha256": "604d21d3f18185ec3587fef0881807d0eea705accaa298a02fed6dbffab971b4"
+  },
+  "ons": {
+    "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7g7/mm23/data",
+    "sha256": "6d2d864cc3fac84105f0ec77941621ed7f8cd7f3fc7b0b43289505d33e124359"
+  },
+  "eastmoney-cpi": {
+    "url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_ECONOMY_CPI&columns=ALL&pageNumber=1&pageSize=1000&sortColumns=REPORT_DATE&sortTypes=-1",
+    "sha256": "b2752f966fc243c95fd34217f90c401c2f57348139a21f59aa3328d3c9539aa8"
+  },
+  "nbs-release": {
+    "url": "https://www.stats.gov.cn/english/PressRelease/202612/t20261210_1966056.html",
+    "sha256": "0e5d6b884da2b28b67b99de8eea2e4e04379c56347b3fe6aac52bb2b1296794f"
+  },
+  "eurostat": {
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?lang=en&coicop18=TOTAL&geo=EA&unit=RCH_A",
+    "sha256": "27360e5b7a948ec7217d04ad21df6f4a163c8cb81f34dfb8beb4a5f6d18eb815"
+  },
+  "jp-ex-rent": {
+    "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040482954&fileKind=1",
+    "sha256": "60c9cc27fe277f0ce07147ff29b5fae9ff688c308b0ea22f81c0bac79ee83db5"
+  },
+  "jp-all": {
+    "url": "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000040482953&fileKind=1",
+    "sha256": "bff8cb2c35514f2f1ec7302a82636692436a7a1ed6ed7cbdcb94d65ddf11e040"
+  },
+  "hk-composite": {
+    "url": "https://www.censtatd.gov.hk/api/get.php?id=510-60001&lang=en&full_series=1",
+    "sha256": "e8aa07ffb004d1ae55aa0aefeef42ea79dd278ae2ac0e67052c013092502b957"
+  },
+  "hk-release": {
+    "url": "https://www.info.gov.hk/gia/general/202611/20/P2026112000312.htm",
+    "sha256": "4fb9547632f1841a43fc195bd5adf5d0b9dbd216c2ade356774b6a93e54aa890"
+  },
+  "abs-indicator": {
+    "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/monthly-consumer-price-index-indicator/sep-2025/648401.xlsx",
+    "sha256": "d2a72026b3fb18cb2a8bbf5be9c25d50d9bfdcb84477f7a7c6575b788f9a0c55"
+  },
+  "abs-cpi": {
+    "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/oct-2026/640101.xlsx",
+    "sha256": "0b0eb889f7341e3b1ab74553120ca02b839ba4bdae0d9f045e86823993207157"
+  },
+  "statcan": {
+    "url": "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorByReferencePeriodRange?vectorIds=41690973&startRefPeriod=1914-01-01&endReferencePeriod=2026-12-01",
+    "sha256": "3a54d966afdba30cb7c118ae9c44b058a5e3a9cc62c804c0f63251eed9b1b5ef"
+  },
+  "swiss-fso": {
+    "url": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/37071037/master",
+    "sha256": "e306d59648ccda3e74c037495a4ce7ed1a2bf38b80e29d1408473ceda596bc5e"
+  },
+  "singstat": {
+    "url": "https://tablebuilder.singstat.gov.sg/api/table/tabledata/M213781",
+    "sha256": "20c2b1bdbe968d3744601370e64ab63208ee287e68697fae08303eb1fad1209e"
+  }
+}

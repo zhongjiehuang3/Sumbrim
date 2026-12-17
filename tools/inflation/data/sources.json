@@ -1,0 +1,248 @@
+{
+  "asOf": "2026-12-17",
+  "gaps": {
+    "USD": [
+      "2025-10",
+      "2026-10"
+    ]
+  },
+  "gapUrl": "https://www.bls.gov/news.release/archives/cpi_11102026.htm",
+  "series": {
+    "USD": [
+      {
+        "id": "bls-cpi-u",
+        "source": "BLS · FRED",
+        "url": "https://fred.stlouisfed.org/series/CPIAUCNS",
+        "code": "CPIAUCNS",
+        "method": "index",
+        "measure": "headline_cpi_yoy",
+        "start": "1914-01",
+        "end": "2026-11",
+        "zh": "美国劳工统计局的 CPI-U，未经季调。由圣路易斯联储提供月度指数。",
+        "en": "Unadjusted US CPI-U from the Bureau of Labor Statistics, distributed by FRED."
+      }
+    ],
+    "GBP": [
+      {
+        "id": "bis-cpi",
+        "source": "BIS",
+        "url": "https://www.bis.org/statistics/cp/cp_long_documentation.pdf",
+        "code": "WS_LONG_CPI · M · 771",
+        "method": "yoy",
+        "measure": "linked_cpi_yoy",
+        "start": "1916-01",
+        "end": "1988-12",
+        "zh": "英国央行拼接的早期物价序列及英国国家统计局资料，由国际清算银行整理。",
+        "en": "Earlier prices linked by the Bank of England and ONS data, via BIS."
+      },
+      {
+        "id": "ons",
+        "source": "ONS",
+        "url": "https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7g7/mm23",
+        "code": "D7G7",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "1989-01",
+        "end": "2026-11",
+        "zh": "英国国家统计局公布的全项 CPI 同比。",
+        "en": "All-items CPI annual rate from the UK Office for National Statistics."
+      }
+    ],
+    "CNY": [
+      {
+        "id": "bis-cpi",
+        "source": "BIS",
+        "url": "https://www.bis.org/statistics/cp/cp_long_documentation.pdf",
+        "code": "WS_LONG_CPI · M · 771",
+        "method": "yoy",
+        "measure": "linked_cpi_yoy",
+        "start": "1996-01",
+        "end": "2007-12",
+        "zh": "国际清算银行整理的全国 CPI，2001 年以前的指数由该行计算。",
+        "en": "National CPI via BIS, using BIS index calculations before 2001."
+      },
+      {
+        "id": "eastmoney-cpi",
+        "source": "NBS · Eastmoney",
+        "url": "https://data.eastmoney.com/cjsj/cpi.html",
+        "code": "RPT_ECONOMY_CPI · NATIONAL_SAME",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "2008-01",
+        "end": "2026-10",
+        "zh": "东方财富汇集的国家统计局全国居民消费价格同比。",
+        "en": "National CPI annual rates from the National Bureau of Statistics, via Eastmoney."
+      },
+      {
+        "id": "nbs-release",
+        "source": "NBS",
+        "url": "https://www.stats.gov.cn/english/PressRelease/202612/t20261210_1966056.html",
+        "code": "National CPI",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "2026-11",
+        "end": "2026-11",
+        "zh": "国家统计局全国居民消费价格月报。",
+        "en": "National Bureau of Statistics monthly CPI release."
+      }
+    ],
+    "EUR": [
+      {
+        "id": "eurostat",
+        "source": "Eurostat",
+        "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en",
+        "code": "prc_hicp_minr · EA · TOTAL · RCH_A",
+        "method": "yoy",
+        "measure": "headline_hicp_yoy",
+        "start": "1997-01",
+        "end": "2026-11",
+        "zh": "欧盟统计局按各期欧元区成员范围发布的综合调和消费价格指数同比。",
+        "en": "Eurostat all-items HICP annual change for the euro area as constituted each month."
+      }
+    ],
+    "JPY": [
+      {
+        "id": "jp-ex-rent",
+        "source": "e-Stat",
+        "url": "https://www.e-stat.go.jp/stat-search/files?tstat=000001243876&toukei=00200573&cycle=0&tclass1=000001243880&tclass2=000001243881&tclass3=000001243883&tclass4=000001243886&layout=datalist&page=1&tclass5val=0",
+        "code": "000040482954 · 0163",
+        "method": "yoy",
+        "measure": "cpi_ex_imputed_rent_yoy",
+        "start": "1947-08",
+        "end": "1970-12",
+        "zh": "日本总务省统计局全国历史序列，不含自有住房虚拟租金。",
+        "en": "Historical national CPI excluding imputed rent, Statistics Bureau of Japan."
+      },
+      {
+        "id": "jp-all",
+        "source": "e-Stat",
+        "url": "https://www.e-stat.go.jp/stat-search/files?tstat=000001243876&toukei=00200573&cycle=0&tclass1=000001243880&tclass2=000001243881&tclass3=000001243883&tclass4=000001243886&layout=datalist&page=1&tclass5val=0",
+        "code": "000040482953 · 0001",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "1971-01",
+        "end": "2026-10",
+        "zh": "日本总务省统计局全国综合 CPI 同比。",
+        "en": "National all-items CPI from the Statistics Bureau of Japan."
+      }
+    ],
+    "HKD": [
+      {
+        "id": "bis-cpi",
+        "source": "BIS",
+        "url": "https://www.bis.org/statistics/cp/cp_long_documentation.pdf",
+        "code": "WS_LONG_CPI · M · 771",
+        "method": "yoy",
+        "measure": "linked_cpi_yoy",
+        "start": "1965-09",
+        "end": "1981-09",
+        "zh": "国际清算银行拼接的历史 CPI，1974 年 7 月至 1980 年 6 月采用中等收入家庭口径。",
+        "en": "Linked CPI via BIS, covering middle-income households from July 1974 to June 1980."
+      },
+      {
+        "id": "hk-composite",
+        "source": "C&SD",
+        "url": "https://www.censtatd.gov.hk/en/web_table.html?id=510-60001",
+        "code": "510-60001 · CC_CM_1920",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "1981-10",
+        "end": "2026-09",
+        "zh": "香港政府统计处综合消费物价指数同比，包含政府一次性措施的影响。",
+        "en": "Composite CPI including one-off government measures, Hong Kong Census and Statistics Department."
+      },
+      {
+        "id": "hk-release",
+        "source": "C&SD",
+        "url": "https://www.info.gov.hk/gia/general/202611/20/P2026112000312.htm",
+        "code": "Composite CPI",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "2026-10",
+        "end": "2026-10",
+        "zh": "香港政府统计处综合消费物价指数月报。",
+        "en": "Monthly Composite CPI release from the Hong Kong Census and Statistics Department."
+      }
+    ],
+    "AUD": [
+      {
+        "id": "abs-indicator",
+        "source": "ABS",
+        "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/monthly-consumer-price-index-indicator/sep-2025",
+        "code": "648401 · Data1 · AK",
+        "method": "yoy",
+        "measure": "monthly_cpi_indicator_yoy",
+        "start": "2018-09",
+        "end": "2025-03",
+        "zh": "澳大利亚统计局早期月度 CPI 指标，仅部分商品和服务每月采价。",
+        "en": "Earlier ABS Monthly CPI Indicator with partial monthly price collection."
+      },
+      {
+        "id": "abs-cpi",
+        "source": "ABS",
+        "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release",
+        "code": "640101 · Data1 · K",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "2025-04",
+        "end": "2026-10",
+        "zh": "澳大利亚统计局完整月度全项 CPI，八个首府城市加权平均。",
+        "en": "Complete monthly CPI from the Australian Bureau of Statistics, weighted across eight capitals."
+      }
+    ],
+    "CAD": [
+      {
+        "id": "statcan",
+        "source": "StatCan",
+        "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000401",
+        "code": "18-10-0004-01 · v41690973",
+        "method": "index",
+        "measure": "headline_cpi_yoy",
+        "start": "1915-01",
+        "end": "2026-11",
+        "zh": "加拿大统计局全国全项 CPI，未经季调。",
+        "en": "Unadjusted national all-items CPI from Statistics Canada."
+      }
+    ],
+    "CHF": [
+      {
+        "id": "bis-cpi",
+        "source": "BIS",
+        "url": "https://www.bis.org/statistics/cp/cp_long_documentation.pdf",
+        "code": "WS_LONG_CPI · M · 771",
+        "method": "yoy",
+        "measure": "linked_cpi_yoy",
+        "start": "1922-01",
+        "end": "1983-11",
+        "zh": "国际清算银行收录的瑞士历史消费价格指数。",
+        "en": "Historical Swiss CPI via BIS."
+      },
+      {
+        "id": "swiss-fso",
+        "source": "FSO",
+        "url": "https://www.bfs.admin.ch/bfs/de/home/statistiken/preise/landesindex-konsumentenpreise.html",
+        "code": "VAR_m-12 · 100_100",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "1983-12",
+        "end": "2026-11",
+        "zh": "瑞士联邦统计局全国消费价格指数同比。",
+        "en": "National CPI annual change from the Swiss Federal Statistical Office."
+      }
+    ],
+    "SGD": [
+      {
+        "id": "singstat",
+        "source": "SingStat",
+        "url": "https://tablebuilder.singstat.gov.sg/table/TS/M213781",
+        "code": "M213781",
+        "method": "yoy",
+        "measure": "headline_cpi_yoy",
+        "start": "1962-01",
+        "end": "2026-10",
+        "zh": "新加坡统计局所有家庭全项 CPI 同比。",
+        "en": "All-items CPI for all households from the Singapore Department of Statistics."
+      }
+    ]
+  }
+}
