@@ -1,5 +1,7 @@
 # Reviewed WAR pre-expansion for Tomcat 11
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 The helper is a deployment candidate for the current `tomcat.service` and `/var/lib/tomcat/webapps`. It does not start or stop any service, modify a WAR, or touch a database. Without `--execute`, it only prints a plan and makes no file or network changes.
 
 Tomcat 11.0.27's `ExpandWar` returns an existing directory if its tracker is missing or has the same millisecond modification time as the WAR. That check alone does not prove that the directory's contents match the WAR. This helper compares every extracted file to the exact reviewed WAR, rejects extra files, symlinks, dangerous paths, duplicate and case-colliding names, path collisions, ZIP bombs and unexpected embedded Context overrides. It sets an empty `META-INF/war-tracker` to the WAR's modification time and verifies it again. Source: <https://raw.githubusercontent.com/apache/tomcat/11.0.27/java/org/apache/catalina/startup/ExpandWar.java>. The Host setting is documented at <https://tomcat.apache.org/tomcat-11.0-doc/config/host.html>.

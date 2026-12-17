@@ -1,5 +1,7 @@
 # Finance logical schemas and identity contract
 
+[English](SHARDING_CONTRACT.md) · [简体中文](SHARDING_CONTRACT.zh-CN.md)
+
 sumbrim runs on both application servers against one production MySQL instance on Server 2. The `sumbrim` and `sumbrim_peer` schemas are logical participants inside that single instance; their logical identifiers are not physical-server identities or independent replicas. Server 1 uses a restricted, host-key-verified SSH tunnel and JDBC TLS identity verification. For the two cloud entries, the [Sumbrim API relay](../ops/cluster/sumbrim-relay/README.md) keeps Server 1 as the authenticated logical ingress when Server 2 executes its dynamic requests. Static files and the entry identity stay local, and existing mobile selection still takes precedence. No failed write is replayed on the other server. If the shared database is unavailable, database-backed work on both hosts stops. Existing Tomcat session replication does not provide database replication or automatic request takeover.
 
 ## Identity and placement

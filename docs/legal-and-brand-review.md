@@ -1,5 +1,7 @@
 # Legal and brand review
 
+[English](legal-and-brand-review.md) · [简体中文](legal-and-brand-review.zh-CN.md)
+
 Reviewed on 24 July 2026.
 
 - Replaced the former app name in public pages, JavaScript, PWA metadata, cache identifiers, legacy redirects and the privacy policy.

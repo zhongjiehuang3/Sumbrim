@@ -1,5 +1,7 @@
 # Period performance
 
+[English](period-performance.md) · [简体中文](period-performance.zh-CN.md)
+
 Sign in and open **Financial Report** to see the purchasing-power estimate. The report reads your existing accounts and transactions together with the inflation observations already stored in Sumbrim. It calculates the estimate when the page loads or refreshes.
 
 The report covers 12 completed months. If inflation observations for the currencies held in the latest completed month end at different times, the period ends at the earliest available cutoff among those currencies. Each account contributes from its recorded opening date through its recorded closing date or the end of the period.

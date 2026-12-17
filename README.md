@@ -1,5 +1,7 @@
 # Sumbrim
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 Java 21 / Jakarta Servlet 6.1 / Tomcat 11 personal finance application. The original Controller / Model / DatabaseService layout and String-based monetary interfaces are retained. Money calculations use exact minor units; exchange rates are handled separately at high precision.
 
 ## Build and test
@@ -43,7 +45,7 @@ The client keeps up to eight recent asset and transaction bundles for 15 seconds
 
 ## Maintenance and migration
 
-Stop incompatible application and import writers before migration. Take a full database backup and a copy of the current WAR and private Tomcat configuration. Restore the database backup into a separate database and verify original table counts, field hashes, associations and journal balance before applying changes to production.
+Stop incompatible application and import writers before migration. Keep a full database backup, the current WAR and the private Tomcat configuration on the owner’s local device, outside both production hosts. Restore the database backup into a separate database and verify original table counts, field hashes, associations and journal balance before applying changes to production.
 
 Run the existing `DatabaseService.CreateAllTables` main entry with Java 21, the application classes and dependencies, the Servlet API, and the maintenance database configuration. With an exploded WAR and a Tomcat installation the command is:
 

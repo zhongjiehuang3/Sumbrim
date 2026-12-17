@@ -1,5 +1,7 @@
 # sumbrim identifier reuse: current scope and audit
 
+[English](identifier-reuse.md) · [简体中文](identifier-reuse.zh-CN.md)
+
 ## Decision
 
 The existing implementation covers six business tables: `USERS`, `ALL_INVESTMENT_ASSETS`, `ALL_NON_INVESTMENT_ASSETS`, `ANNUAL_INFLATION_RATES_IN_VARIOUS_CURRENCIES`, `BASIC_VARIABLES_AND_DATA`, and `INCOME_AND_EXPENDITURE_DATA`. The source audit found **no additional independent numeric business-table ID that can safely be added to this allocator**. No additional allocator, schema migration, identifier renumbering or account-deletion API is proposed by this audit.

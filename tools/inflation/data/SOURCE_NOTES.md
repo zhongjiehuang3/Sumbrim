@@ -1,5 +1,7 @@
 # Monthly inflation observations
 
+[English](SOURCE_NOTES.md) · [简体中文](SOURCE_NOTES.zh-CN.md)
+
 Checked on 17 December 2026. The file contains 8,577 monthly year-on-year percentages for the ten currency areas in Sumbrim. The 15th identifies the reference month. Publication dates vary by agency. Releases for October can be the latest available in December.
 
 [The source catalog](sources.json) is used by both the importer and the bilingual in-app guide. It gives the publisher, the specific series, the precise bounds of every segment and the public link. [The download manifest](raw/downloads.json) records the URLs and SHA-256 of the source responses before extracting the relevant columns. Bulk endpoints can change when a new release is published. The compact archive in [observations.csv](raw/observations.csv) freezes the input values used here.

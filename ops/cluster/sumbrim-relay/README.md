@@ -1,5 +1,7 @@
 # Sumbrim API routing
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 The Frankfurt entry sends each supported dynamic request to the London application over one mutually authenticated HTTPS connection. The London application uses local MySQL. This limits network latency to the API exchange even when a request performs many synchronous database operations. Request bodies, session cookies, operation IDs and the logical ingress remain intact. Neither proxy retries a request. A timeout leaves the usual operation-status lookup in effect.
 
 Both public entries keep their own static paths and server identity. The mobile branch still has priority. Both local admission checks must succeed on the relay path. The original Frankfurt Tomcat and database tunnel still support local checks and maintenance. If the London app or relay is unavailable, forwarded requests can fail even when Frankfurt Tomcat is healthy.

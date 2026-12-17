@@ -1,5 +1,7 @@
 # Contact-page redirect release — 16 November 2026
 
+[English](contact-redirect-release-2026-11-16.md) · [简体中文](contact-redirect-release-2026-11-16.zh-CN.md)
+
 Both application hosts were updated in maintenance run `0a532cea-162e-4677-bd98-120a80177c6a`. Sumbrim's sign-in notice links to the contact page on the personal website. Murmwick's sign-in dialog does the same. Both links select the English or Chinese contact page with the interface language.
 
 The releases were assembled from the previously deployed WARs. Finance changed only `index.html`, `assets/js/app.js`, `sw.js` and the legacy registration page. Murmwick changed only `index.html`, `i18n.js` and its matching browser call-source copy. The other WAR entries, including server classes, were unchanged.

@@ -1,5 +1,7 @@
 # Monthly inflation maintenance
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 This tool merges monthly observations from statistical agencies and documented historical series. See [source coverage and caveats](data/SOURCE_NOTES.md). Values are monthly headline **year-on-year percentages**, with reference months normalized to their 15th day. EUR uses headline HICP. Values are exact decimals with at most two decimal places; zero and negative inflation are valid.
 
 The importer preserves existing observations outside the supplied source months. A source observation replaces a conflicting existing value for that same currency and month, and the dry-run report lists both values. If old rows disagree with one another for a month, the importer resolves them only when the supplied verified source explicitly covers that month and separately reports every old value. Conflicting old months outside source coverage stop the operation. Missing months are not invented or carried forward. Only adjacent known months with identical values are combined; `OBSERVED_THROUGH` preserves the final month of each combined interval. Existing rows without that field count only as observations of their own month.

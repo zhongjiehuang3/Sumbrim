@@ -1,5 +1,7 @@
 # Single database backup and isolated recovery
 
+[English](README.md) · [简体中文](README.zh-CN.md)
+
 **Server 1 package change:** Its MySQL server and bundled client packages were removed on 14 November 2026; the `mysql.service` mask remains. The active database, SQL backup and isolated restore binaries are on Server 2. The former Server 1 CLI is no longer available.
 
 ## Current MySQL catalogs

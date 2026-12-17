@@ -1,5 +1,7 @@
 # Statement import data
 
+[English](PRIVACY.md) · [简体中文](PRIVACY.zh-CN.md)
+
 The Python source is publishable code. Bank statements and transaction payloads are private input files and must never be committed to a public repository.
 
 | Account | Import script | Input |
@@ -16,4 +18,3 @@ PDF, XLS, CSV, checkpoints, database snapshots and reconciliation plans are also
 `reconcile_internal_transfers.py` is read-only. It checks the original files and optional private live JSONL export, then produces an anonymised summary and a private pairing plan. It requires `pypdf`. An equal date and amount never by themselves establish an internal transfer. The plan retains uncertain cases for review.
 
 `scripts/migrate_ledger.py` uses an explicit owner ID and email, defaults to a dry run, and requires a new private backup path before applying. It preserves original statement rows and all account balances. Paired transfers create equal debit and credit book amounts; native amounts remain available for currency reconciliation. Fees are separate external expense records. Zero-value historical rows are retained without manufacturing monetary postings.
-
