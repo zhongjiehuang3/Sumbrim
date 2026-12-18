@@ -14,7 +14,8 @@ import java.util.Base64;
 public final class Passwords {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final byte[] DUMMY_SALT = new byte[16];
-    private Passwords() { }
+
+    private Passwords() {}
 
     public static boolean isEncoded(String stored) {
         return stored != null && stored.matches("p1\\$[A-Za-z0-9_-]{43}");
@@ -40,20 +41,26 @@ public final class Passwords {
         }
         if (isEncoded(stored)) {
             byte[] value = Base64.getUrlDecoder().decode(stored.substring(3));
-            return MessageDigest.isEqual(derive(password, Arrays.copyOf(value, 16)), Arrays.copyOfRange(value, 16, 32));
+            return MessageDigest.isEqual(
+                    derive(password, Arrays.copyOf(value, 16)), Arrays.copyOfRange(value, 16, 32));
         }
         // Legacy plaintext is accepted only for migration after successful authentication.
         // Rejected legacy logins must not expose account existence through a cheap comparison.
         derive(password, DUMMY_SALT);
-        return MessageDigest.isEqual(password.getBytes(StandardCharsets.UTF_8), stored.getBytes(StandardCharsets.UTF_8));
+        return MessageDigest.isEqual(
+                password.getBytes(StandardCharsets.UTF_8), stored.getBytes(StandardCharsets.UTF_8));
     }
 
     private static byte[] derive(String password, byte[] salt) {
         PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 600000, 128);
         try {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(spec)
+                    .getEncoded();
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Password hashing is unavailable", exception);
-        } finally { spec.clearPassword(); }
+        } finally {
+            spec.clearPassword();
+        }
     }
 }

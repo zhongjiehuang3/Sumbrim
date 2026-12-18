@@ -15,7 +15,8 @@ import tempfile
 
 def identity(value):
     if not isinstance(value, str) or not re.fullmatch(
-            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value):
+        r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value
+    ):
         raise ValueError("Expected a record generation.")
     return value.lower()
 
@@ -76,7 +77,8 @@ def reconcile(template, export, review, digest):
 
     decisions = {identity(key): value for key, value in review["classifications"].items()}
     if len(decisions) != len(review["classifications"]) or any(
-            value not in ("external", "performance") for value in decisions.values()):
+        value not in ("external", "performance") for value in decisions.values()
+    ):
         raise ValueError("Use external or performance classifications.")
 
     transactions = {}
@@ -88,7 +90,9 @@ def reconcile(template, export, review, digest):
         if any(type(entry.get(key)) is not int or entry[key] <= 0 for key in ("id", "databaseId")):
             raise ValueError("Invalid exported ledger record identity.")
         row = dict(entry, generation=generation, amount=amount(entry["amount"]))
-        row["platformGeneration"] = identity(entry["platformGeneration"]) if entry.get("platformGeneration") else None
+        row["platformGeneration"] = (
+            identity(entry["platformGeneration"]) if entry.get("platformGeneration") else None
+        )
         transactions[generation] = row
         if row.get("journalId"):
             journals[row["journalId"]].append(row)
@@ -130,8 +134,15 @@ def reconcile(template, export, review, digest):
             issues.append({"generation": generation, "reason": "unknown_transaction_type"})
             continue
         positive = kind in ("income", "transfer_in")
-        flows.append({"reference": generation, "date": row["date"], "account": account,
-                      "currency": row["currency"], "amount": format(row["amount"] if positive else -row["amount"], ".2f")})
+        flows.append(
+            {
+                "reference": generation,
+                "date": row["date"],
+                "account": account,
+                "currency": row["currency"],
+                "amount": format(row["amount"] if positive else -row["amount"], ".2f"),
+            }
+        )
     for generation in sorted(decisions.keys() - used):
         issues.append({"generation": generation, "reason": "unused_classification"})
 
@@ -139,8 +150,11 @@ def reconcile(template, export, review, digest):
     if issues:
         return None, summary
     # Match canonical UUIDs used in ledger rows without changing display or valuation metadata.
-    result = dict(template, externalFlows=sorted(flows, key=lambda row: (row["date"], row["reference"])),
-                  ledgerExportSha256=digest)
+    result = dict(
+        template,
+        externalFlows=sorted(flows, key=lambda row: (row["date"], row["reference"])),
+        ledgerExportSha256=digest,
+    )
     for key in ("openingValues", "closingValues"):
         result[key] = [dict(row, account=identity(row["account"])) for row in template[key]]
     if "preFlowValuations" in template:
@@ -178,14 +192,25 @@ def main():
         parser.error("Inputs and outputs must use different files.")
     try:
         raw = args.ledger_export.read_bytes()
-        result, summary = reconcile(load(args.template.read_bytes()), load(raw), load(args.review.read_bytes()),
-                                    hashlib.sha256(raw).hexdigest())
+        result, summary = reconcile(
+            load(args.template.read_bytes()),
+            load(raw),
+            load(args.review.read_bytes()),
+            hashlib.sha256(raw).hexdigest(),
+        )
         if args.review_output is not None:
             write_private(args.review_output, summary)
         if result is not None:
             write_private(args.output, result)
-        print(json.dumps({**summary, "reviewRequired": len(summary["reviewRequired"]),
-                          "outputWritten": result is not None}))
+        print(
+            json.dumps(
+                {
+                    **summary,
+                    "reviewRequired": len(summary["reviewRequired"]),
+                    "outputWritten": result is not None,
+                }
+            )
+        )
         return 0 if result is not None else 2
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         parser.exit(2, "Could not reconcile the period. Check input format, ownership and review coverage.\n")

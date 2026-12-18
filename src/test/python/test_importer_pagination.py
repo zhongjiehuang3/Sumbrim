@@ -1,4 +1,5 @@
 """Exercise isolated importer client classes against fake responses; no service or records are read."""
+
 import ast
 import json
 from pathlib import Path
@@ -17,12 +18,17 @@ SCRIPTS = [
 
 def isolated_client(script):
     tree = ast.parse(script.read_text(encoding="utf-8"))
-    client_node = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FinanceHttpClient")
+    client_node = next(
+        node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FinanceHttpClient"
+    )
     namespace = {
-        "Any": object, "Transaction": object, "json": json,
+        "Any": object,
+        "Transaction": object,
+        "json": json,
         "ImportErrorWithMessage": ValueError,
         "HttpRequestError": type("FakeHttpRequestError", (RuntimeError,), {}),
-        "DEFAULT_ENDPOINT": "/addIncomeOrExpense", "FALLBACK_ENDPOINT": "/AddIncomeOrExpense",
+        "DEFAULT_ENDPOINT": "/addIncomeOrExpense",
+        "FALLBACK_ENDPOINT": "/AddIncomeOrExpense",
         "EXPECTED_USER_ID": 2,
     }
     exec(compile(ast.Module(body=[client_node], type_ignores=[]), str(script), "exec"), namespace)
@@ -45,8 +51,12 @@ class FakePages:
         start = (page - 1) * 100
         items = [{"id": value + 1} for value in range(start, min(start + 100, self.count))]
         body = {
-            "status": "success", "items": items, "size": len(items),
-            "page": page, "pageSize": 100, "total": self.count,
+            "status": "success",
+            "items": items,
+            "size": len(items),
+            "page": page,
+            "pageSize": 100,
+            "total": self.count,
             "hasNext": start + len(items) < self.count,
         }
         return 200, json.dumps(body).encode(), {}
@@ -98,7 +108,9 @@ class ImporterPaginationTests(unittest.TestCase):
                 client._account_generations = {"Cash": "00000000-0000-0000-0000-000000000002"}
                 for status, body in (
                     (200, b'{"status":"failure","message":"Fake write failure"}'),
-                    (200, b'{}'), (200, b'<html>Sign in</html>'), (204, b''),
+                    (200, b'{}'),
+                    (200, b'<html>Sign in</html>'),
+                    (204, b''),
                 ):
                     client._request = lambda *args, **kwargs: (status, body, {})
                     with self.assertRaises(ValueError):
@@ -112,6 +124,7 @@ class ImporterPaginationTests(unittest.TestCase):
                 client = isolated_client(script)
                 calls = []
                 generation = "00000000-0000-0000-0000-000000000002"
+
                 def request(path, **kwargs):
                     calls.append(path)
                     if path == "/getUserProfile":
@@ -121,6 +134,7 @@ class ImporterPaginationTests(unittest.TestCase):
                     else:
                         raise AssertionError(path)
                     return 200, json.dumps({"status": "success", **body}).encode(), {}
+
                 client._request = request
                 transaction = SimpleNamespace(form_data=lambda: {"amount": "1.00", "platform": "Cash"})
                 self.assertEqual(client._identity_form(transaction)["platformGeneration"], generation)
@@ -133,8 +147,17 @@ class ImporterPaginationTests(unittest.TestCase):
         for script in SCRIPTS:
             with self.subTest(script=script.name):
                 client = isolated_client(script)
-                client._request = lambda *a, **kw: (200, json.dumps({"status": "success", "id": 4,
-                    "userGeneration": "00000000-0000-0000-0000-000000000001"}).encode(), {})
+                client._request = lambda *a, **kw: (
+                    200,
+                    json.dumps(
+                        {
+                            "status": "success",
+                            "id": 4,
+                            "userGeneration": "00000000-0000-0000-0000-000000000001",
+                        }
+                    ).encode(),
+                    {},
+                )
                 with self.assertRaises(ValueError):
                     client._identity_form(SimpleNamespace(form_data=lambda: {"platform": "Cash"}))
 

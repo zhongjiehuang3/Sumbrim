@@ -12,6 +12,7 @@ public class GetBasicVariables extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) {
         ApiSupport.serve(request, response, false, Model.Controller.ReadData::basicVariables);
     }
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         doGet(request, response);

@@ -4,6 +4,6 @@ package Model.UserAssets;
 public interface Asset {
 
     java.lang.String getCurrency();
-    java.lang.String getAmount();
 
+    java.lang.String getAmount();
 }

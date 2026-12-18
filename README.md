@@ -15,6 +15,17 @@ python3 -m unittest discover -s src/test/python
 
 The build creates `target/sumbrim.war` and writes Java test results to `target/surefire-reports/`. The Java suite defaults to isolated H2 fixtures. Use a disposable loopback MySQL instance and the test-only connection properties in `IdRecoveryTest`, `CascadeDeletionTest` and `RequestIdentityIntegrationTest` to exercise MySQL Connector/J 26.10.0. The optional Python inflation test uses `SUMBRIM_INFLATION_TEST_MYSQL_PORT` with its own disposable schema.
 
+### Browser and script tests
+
+Use Node.js for the frontend suite. The optional Playwright check uses Chromium, a loopback HTTP server, synthetic accounts and simulated API responses.
+
+```sh
+node --test src/test/js/*.test.cjs
+node src/test/js/finance-browser-smoke.cjs
+```
+
+Set `CHROME_PATH` to use a system Chromium executable. The [data model](docs/sharding-contract.md) describes the logical schemas and identity rules.
+
 ## Runtime configuration
 
 Set these outside the repository and deployment archive:

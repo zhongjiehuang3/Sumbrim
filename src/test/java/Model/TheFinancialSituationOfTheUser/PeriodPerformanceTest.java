@@ -12,7 +12,8 @@ public class PeriodPerformanceTest {
     private static final String GENERATION = "12345678-1234-1234-1234-123456789abc";
     private static final LocalDate TODAY = LocalDate.parse("2026-05-01");
 
-    @Test public void flowIsAdjustedOnlyFromItsOwnMonth() {
+    @Test
+    public void flowIsAdjustedOnlyFromItsOwnMonth() {
         JSONObject report = calculate(fixture());
         assertEquals("AVAILABLE", report.getString("status"));
         assertEquals("800.00", report.getString("nominalProfit"));
@@ -21,7 +22,8 @@ public class PeriodPerformanceTest {
         assertEquals("360.78", report.getString("abovePreservationBenchmark"));
     }
 
-    @Test public void sameCurrencyTransfersAndClosingAccountsKeepPortfolioHistory() {
+    @Test
+    public void sameCurrencyTransfersAndClosingAccountsKeepPortfolioHistory() {
         JSONObject evidence = fixture();
         var closing = evidence.getJSONArray("closingValues");
         closing.getJSONObject(0).put("amount", "0.00");
@@ -29,27 +31,34 @@ public class PeriodPerformanceTest {
         assertEquals(calculate(fixture()).toString(), calculate(evidence).toString());
     }
 
-    @Test public void withdrawalsAndDeflationRemainSigned() {
+    @Test
+    public void withdrawalsAndDeflationRemainSigned() {
         JSONObject evidence = fixture();
         evidence.getJSONArray("externalFlows").getJSONObject(0).put("amount", "-2000.00");
         evidence.getJSONArray("closingValues").getJSONObject(0).put("amount", "8000.00");
-        evidence.getJSONObject("cpi").getJSONArray("observations").getJSONObject(2).put("index", "98");
+        evidence.getJSONObject("cpi")
+                .getJSONArray("observations")
+                .getJSONObject(2)
+                .put("index", "98");
         JSONObject report = calculate(evidence);
         assertEquals("0.00", report.getString("nominalProfit"));
         assertEquals("7878.43", report.getString("preservationTarget"));
         assertEquals("121.57", report.getString("abovePreservationBenchmark"));
     }
 
-    @Test public void zeroInflationProducesZeroRequiredProfit() {
+    @Test
+    public void zeroInflationProducesZeroRequiredProfit() {
         JSONObject evidence = fixture();
         var observations = evidence.getJSONObject("cpi").getJSONArray("observations");
-        for (int i = 0; i < observations.length(); i++) observations.getJSONObject(i).put("index", "100");
+        for (int i = 0; i < observations.length(); i++)
+            observations.getJSONObject(i).put("index", "100");
         JSONObject report = calculate(evidence);
         assertEquals("0.00", report.getString("requiredPreservationProfit"));
         assertEquals("800.00", report.getString("abovePreservationBenchmark"));
     }
 
-    @Test public void missingIndexKeepsNominalProfitAndOmitsBenchmark() {
+    @Test
+    public void missingIndexKeepsNominalProfitAndOmitsBenchmark() {
         JSONObject evidence = fixture();
         evidence.getJSONObject("cpi").getJSONArray("observations").remove(1);
         JSONObject report = calculate(evidence);
@@ -58,7 +67,8 @@ public class PeriodPerformanceTest {
         assertFalse(report.has("requiredPreservationProfit"));
     }
 
-    @Test public void historicalFxUsesDatesOfValuationsAndFlows() {
+    @Test
+    public void historicalFxUsesDatesOfValuationsAndFlows() {
         JSONObject evidence = fixture();
         evidence.getJSONArray("openingValues").getJSONObject(0).put("currency", "USD");
         evidence.getJSONArray("closingValues").getJSONObject(0).put("currency", "USD");
@@ -79,7 +89,8 @@ public class PeriodPerformanceTest {
         assertFalse(report.has("nominalProfit"));
     }
 
-    @Test public void alteredScopeDuplicateFlowAndLookAheadAreRejected() {
+    @Test
+    public void alteredScopeDuplicateFlowAndLookAheadAreRejected() {
         JSONObject evidence = fixture();
         evidence.getJSONArray("closingValues").remove(1);
         assertThrows(IllegalArgumentException.class, () -> calculate(evidence));
@@ -92,11 +103,15 @@ public class PeriodPerformanceTest {
         assertThrows(IllegalArgumentException.class, () -> calculate(lookAhead));
     }
 
-    @Test public void moneyWeightedAndTimeWeightedUseDifferentCashFlowTreatment() {
+    @Test
+    public void moneyWeightedAndTimeWeightedUseDifferentCashFlowTreatment() {
         JSONObject evidence = fixture().put("startDate", "2026-01-01").put("endDate", "2026-04-01");
         // 45 days before and 45 days after the deposit. Growth is 10%, then 20%.
         evidence.getJSONArray("closingValues").getJSONObject(0).put("amount", "15600.00");
-        evidence.put("preFlowValuations", new org.json.JSONArray("""
+        evidence.put(
+                "preFlowValuations",
+                new org.json.JSONArray(
+                        """
                 [{"date":"2026-02-15","values":[
                   {"account":"cash","currency":"GBP","amount":"11000.00"},
                   {"account":"broker","currency":"GBP","amount":"0.00"}
@@ -106,15 +121,24 @@ public class PeriodPerformanceTest {
         assertEquals("32.0000", result.getJSONObject("timeWeightedReturn").getString("percent"));
         double growth = (Math.sqrt(628000000.0) - 2000) / 20000;
         double expected = (growth * growth - 1) * 100;
-        assertEquals(expected, result.getJSONObject("moneyWeightedReturn").getDouble("percent"), 0.00005);
+        assertEquals(
+                expected,
+                result.getJSONObject("moneyWeightedReturn").getDouble("percent"),
+                0.00005);
         assertEquals("MISSING_CPI", result.getString("status"));
         evidence.remove("preFlowValuations");
         result = calculate(evidence);
-        assertEquals("MISSING_FLOW_VALUATION", result.getJSONObject("timeWeightedReturn").getString("status"));
-        assertEquals(expected, result.getJSONObject("moneyWeightedReturn").getDouble("percent"), 0.00005);
+        assertEquals(
+                "MISSING_FLOW_VALUATION",
+                result.getJSONObject("timeWeightedReturn").getString("status"));
+        assertEquals(
+                expected,
+                result.getJSONObject("moneyWeightedReturn").getDouble("percent"),
+                0.00005);
     }
 
-    @Test public void closingDateContributionDoesNotCountAsReturn() {
+    @Test
+    public void closingDateContributionDoesNotCountAsReturn() {
         JSONObject evidence = fixture();
         evidence.getJSONArray("externalFlows").getJSONObject(0).put("date", "2026-03-31");
         JSONObject report = calculate(evidence);
@@ -122,14 +146,21 @@ public class PeriodPerformanceTest {
         assertEquals("8.0000", report.getJSONObject("moneyWeightedReturn").getString("percent"));
     }
 
-    @Test public void unusualCashFlowsDoNotChooseAnArbitraryIrr() {
+    @Test
+    public void unusualCashFlowsDoNotChooseAnArbitraryIrr() {
         JSONObject evidence = fixture();
         var flows = evidence.getJSONArray("externalFlows");
         flows.getJSONObject(0).put("amount", "-23000.00");
-        flows.put(new JSONObject().put("date", "2026-03-31").put("account", "cash")
-                .put("reference", "new deposit").put("currency", "GBP").put("amount", "26000.00"));
-        assertEquals("IRR_NOT_UNIQUE_GUARANTEE", calculate(evidence)
-                .getJSONObject("moneyWeightedReturn").getString("status"));
+        flows.put(
+                new JSONObject()
+                        .put("date", "2026-03-31")
+                        .put("account", "cash")
+                        .put("reference", "new deposit")
+                        .put("currency", "GBP")
+                        .put("amount", "26000.00"));
+        assertEquals(
+                "IRR_NOT_UNIQUE_GUARANTEE",
+                calculate(evidence).getJSONObject("moneyWeightedReturn").getString("status"));
         evidence.getJSONArray("closingValues").getJSONObject(0).put("amount", "0.00");
         evidence.put("externalFlows", new org.json.JSONArray());
         JSONObject loss = calculate(evidence);
@@ -137,8 +168,14 @@ public class PeriodPerformanceTest {
         assertEquals("-100.0000", loss.getJSONObject("timeWeightedReturn").getString("percent"));
     }
 
-    @Test public void unverifiableIntermediateValuationDoesNotHideNominalOrMoneyWeightedReturn() {
-        JSONObject evidence = fixture().put("preFlowValuations", new org.json.JSONArray("""
+    @Test
+    public void unverifiableIntermediateValuationDoesNotHideNominalOrMoneyWeightedReturn() {
+        JSONObject evidence =
+                fixture()
+                        .put(
+                                "preFlowValuations",
+                                new org.json.JSONArray(
+                                        """
                 [{"date":"2026-02-15","values":[
                   {"account":"cash","currency":"GBP","amount":"11000.00"}
                 ]}]
@@ -146,11 +183,17 @@ public class PeriodPerformanceTest {
         JSONObject report = calculate(evidence);
         assertEquals("800.00", report.getString("nominalProfit"));
         assertEquals("AVAILABLE", report.getJSONObject("moneyWeightedReturn").getString("status"));
-        assertEquals("INVALID_FLOW_VALUATION", report.getJSONObject("timeWeightedReturn").getString("status"));
+        assertEquals(
+                "INVALID_FLOW_VALUATION",
+                report.getJSONObject("timeWeightedReturn").getString("status"));
     }
 
     private static JSONObject rate(String date, String observedOn, String rate) {
-        return new JSONObject().put("date", date).put("observedOn", observedOn).put("currency", "USD").put("rate", rate);
+        return new JSONObject()
+                .put("date", date)
+                .put("observedOn", observedOn)
+                .put("currency", "USD")
+                .put("rate", rate);
     }
 
     private static JSONObject calculate(JSONObject evidence) {
@@ -158,7 +201,8 @@ public class PeriodPerformanceTest {
     }
 
     private static JSONObject fixture() {
-        return new JSONObject("""
+        return new JSONObject(
+                """
                 {
                   "version": 1,
                   "userGeneration": "%s",
@@ -188,6 +232,7 @@ public class PeriodPerformanceTest {
                     ]
                   }
                 }
-                """.formatted(GENERATION));
+                """
+                        .formatted(GENERATION));
     }
 }

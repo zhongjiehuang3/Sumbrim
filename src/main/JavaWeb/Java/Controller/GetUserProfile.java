@@ -22,10 +22,16 @@ public class GetUserProfile extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) {
-        ApiSupport.serve(request, response, false, (user, input) -> localizedName(Model.Controller.ReadData.profile(user, input))
-                .put("isAdmin", ApiSupport.isAdmin(user))
-                .put("currencies", Model.FixedTypes.Currencies.supported()));
+        ApiSupport.serve(
+                request,
+                response,
+                false,
+                (user, input) ->
+                        localizedName(Model.Controller.ReadData.profile(user, input))
+                                .put("isAdmin", ApiSupport.isAdmin(user))
+                                .put("currencies", Model.FixedTypes.Currencies.supported()));
     }
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         doGet(request, response);

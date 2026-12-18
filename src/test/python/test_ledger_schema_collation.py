@@ -1,4 +1,5 @@
 """Migration decision/DDL contract tests; production MySQL validates actual SQL execution."""
+
 import importlib.util
 from pathlib import Path
 import unittest
@@ -10,8 +11,17 @@ spec.loader.exec_module(migration)
 
 
 def metadata(collation="utf8mb4_unicode_ci", **overrides):
-    return dict(DATA_TYPE="varchar", CHARACTER_MAXIMUM_LENGTH=36, CHARACTER_SET_NAME="utf8mb4", COLLATION_NAME=collation,
-                IS_NULLABLE="YES", COLUMN_DEFAULT=None, EXTRA="", COLUMN_COMMENT="", **overrides)
+    return dict(
+        DATA_TYPE="varchar",
+        CHARACTER_MAXIMUM_LENGTH=36,
+        CHARACTER_SET_NAME="utf8mb4",
+        COLLATION_NAME=collation,
+        IS_NULLABLE="YES",
+        COLUMN_DEFAULT=None,
+        EXTRA="",
+        COLUMN_COMMENT="",
+        **overrides,
+    )
 
 
 class RecordingCursor:
@@ -33,7 +43,12 @@ class LedgerSchemaCollationTest(unittest.TestCase):
     def test_old_transaction_default_does_not_determine_new_join_key(self):
         cursor = RecordingCursor(metadata("utf8mb4_0900_ai_ci"))
         migration.align_transaction_journal_column(cursor, metadata())
-        self.assertEqual(["ALTER TABLE INCOME_AND_EXPENDITURE_DATA MODIFY COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL"], cursor.ddl())
+        self.assertEqual(
+            [
+                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA MODIFY COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL"
+            ],
+            cursor.ddl(),
+        )
         self.assertEqual(("INCOME_AND_EXPENDITURE_DATA", "JOURNAL_ID"), cursor.calls[0][1])
 
     def test_matching_column_requires_no_alteration(self):
@@ -44,7 +59,12 @@ class LedgerSchemaCollationTest(unittest.TestCase):
     def test_missing_column_is_added_with_explicit_reference_collation(self):
         cursor = RecordingCursor(None)
         migration.align_transaction_journal_column(cursor, metadata("utf8mb4_0900_ai_ci"))
-        self.assertEqual(["ALTER TABLE INCOME_AND_EXPENDITURE_DATA ADD COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL"], cursor.ddl())
+        self.assertEqual(
+            [
+                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA ADD COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL"
+            ],
+            cursor.ddl(),
+        )
 
     def test_metadata_cannot_be_used_as_injected_ddl(self):
         for bad in ("utf8mb4; DROP TABLE USERS", "utf8mb4`", "utf8mb4 unicode ci", "", None):
@@ -56,8 +76,14 @@ class LedgerSchemaCollationTest(unittest.TestCase):
             self.assertEqual([], cursor.calls)
 
     def test_unfamiliar_existing_column_is_not_overwritten(self):
-        for field, value in (("DATA_TYPE", "text"), ("CHARACTER_MAXIMUM_LENGTH", 50), ("IS_NULLABLE", "NO"),
-                             ("COLUMN_DEFAULT", "custom"), ("EXTRA", "GENERATED"), ("COLUMN_COMMENT", "custom migration")):
+        for field, value in (
+            ("DATA_TYPE", "text"),
+            ("CHARACTER_MAXIMUM_LENGTH", 50),
+            ("IS_NULLABLE", "NO"),
+            ("COLUMN_DEFAULT", "custom"),
+            ("EXTRA", "GENERATED"),
+            ("COLUMN_COMMENT", "custom migration"),
+        ):
             existing = metadata("utf8mb4_0900_ai_ci")
             existing[field] = value
             cursor = RecordingCursor(existing)

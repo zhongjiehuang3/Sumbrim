@@ -1,4 +1,5 @@
 """Offline tests for replacing the sole dated database snapshot."""
+
 import contextlib
 import importlib.util
 import io
@@ -38,25 +39,47 @@ class PublicationTest(unittest.TestCase):
         self.candidate.mkdir(mode=0o700)
         source = self.candidate / 'MANIFEST.json'
         source.write_text('{"verified":true}')
-        for name in ('All_Databases.sql.gz.GCM', 'Database_Accounts_and_Grants.json.GCM',
-                     'Server_1_Configuration.tar.gz.GCM', 'Server_2_Configuration.tar.gz.GCM'):
+        for name in (
+            'All_Databases.sql.gz.GCM',
+            'Database_Accounts_and_Grants.json.GCM',
+            'Server_1_Configuration.tar.gz.GCM',
+            'Server_2_Configuration.tar.gz.GCM',
+        ):
             (self.candidate / name).write_bytes(('candidate-' + name).encode())
         parts = []
         for name in ('All_Databases.sql.gz.GCM', 'Database_Accounts_and_Grants.json.GCM'):
             path = self.stage / name
             path.write_bytes(('encrypted-' + name).encode())
-            parts.append({'name': name, 'encryptedBytes': path.stat().st_size,
-                          'encryptedSha256': p.digest(path), 'bothRecoveryKeysAuthenticated': True})
+            parts.append(
+                {
+                    'name': name,
+                    'encryptedBytes': path.stat().st_size,
+                    'encryptedSha256': p.digest(path),
+                    'bothRecoveryKeysAuthenticated': True,
+                }
+            )
         (self.stage / 'DATABASE_SUMMARY.md').write_text('summary')
-        manifest = {'flatDatabaseOnly': True, 'sourceServer': 2, 'runId': self.run,
-                    'gtidStableDuringQuiescentBackup': True, 'files': parts,
-                    'sourceBackupManifestSha256': p.digest(source),
-                    'sourceContentSha256': 'a' * 64, 'createdAtUtc': '2026-11-14T22:00:00+00:00'}
+        manifest = {
+            'flatDatabaseOnly': True,
+            'sourceServer': 2,
+            'runId': self.run,
+            'gtidStableDuringQuiescentBackup': True,
+            'files': parts,
+            'sourceBackupManifestSha256': p.digest(source),
+            'sourceContentSha256': 'a' * 64,
+            'createdAtUtc': '2026-11-14T22:00:00+00:00',
+        }
         (self.stage / 'MANIFEST.json').write_text(json.dumps(manifest))
         self.hash = p.digest(self.stage / 'MANIFEST.json')
-        proof = {'status': 'PASS', 'runId': self.restore, 'sourceManifestSha256': self.hash,
-                 'dataSha256': 'a' * 64, 'isolatedMysqlExited': True,
-                 'ownedCleanupPerformed': True, 'productionDatadirIdentityUnchanged': True}
+        proof = {
+            'status': 'PASS',
+            'runId': self.restore,
+            'sourceManifestSha256': self.hash,
+            'dataSha256': 'a' * 64,
+            'isolatedMysqlExited': True,
+            'ownedCleanupPerformed': True,
+            'productionDatadirIdentityUnchanged': True,
+        }
         canonical = p.WORK / 'Single_Database_Restore' / ('restore-' + self.restore)
         canonical.mkdir(parents=True)
         (canonical / 'completion.json').write_text(json.dumps(proof))
@@ -129,10 +152,12 @@ class PublicationTest(unittest.TestCase):
 
     def test_rename_failure_restores_old_folder_and_retains_evidence(self):
         real_rename = p.os.rename
+
         def interrupted(src, dst):
             if Path(src).name.startswith('.Databases_Backup_staging_'):
                 raise OSError('simulated final rename failure')
             return real_rename(src, dst)
+
         with mock.patch.object(p.os, 'rename', side_effect=interrupted):
             with self.assertRaises(OSError):
                 self.call(execute=True)
@@ -148,10 +173,12 @@ class PublicationTest(unittest.TestCase):
         self.old.rename(dated)
         self.old = dated
         real_rename = p.os.rename
+
         def interrupted(src, dst):
             if Path(src).name.startswith('.Databases_Backup_staging_'):
                 raise OSError('simulated final rename failure')
             return real_rename(src, dst)
+
         with mock.patch.object(p.os, 'rename', side_effect=interrupted):
             with self.assertRaises(OSError):
                 self.call(execute=True)

@@ -12,12 +12,12 @@ public class AddAsset {
         Model.Tools.Computing.normalize(command.getHandlingFee());
         Model.Tools.Computing.normalize(command.getRealTimeAmount());
         Model.Tools.Computing.normalize(command.getInitialEarnings());
-        if (!Model.Controller.AssetsData.CommonFunctions.assetAlreadyExist(userID, command.getInvestmentPlatform())) {
-            return DatabaseService.Model.Controller.AssetsData.InvestmentAsset.AddAsset.addInvestmentAsset(
-                    userID, command);
+        if (!Model.Controller.AssetsData.CommonFunctions.assetAlreadyExist(
+                userID, command.getInvestmentPlatform())) {
+            return DatabaseService.Model.Controller.AssetsData.InvestmentAsset.AddAsset
+                    .addInvestmentAsset(userID, command);
         } else {
             return false;
         }
     }
-
 }

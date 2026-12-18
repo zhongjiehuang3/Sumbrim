@@ -68,7 +68,6 @@ def money_text(minor: int) -> str:
     return ("-" if minor < 0 else "") + digits[:-2] + "." + digits[-2:]
 
 
-
 class NoRedirectHandler(HTTPRedirectHandler):
     """Do not follow redirects that can conceal an expired session."""
 
@@ -96,9 +95,7 @@ class CompoundFile:
         num_difat_sectors = struct.unpack_from("<I", header, 72)[0]
 
         difat = [
-            value
-            for value in struct.unpack_from("<109I", header, 76)
-            if value not in (FREESECT, ENDOFCHAIN)
+            value for value in struct.unpack_from("<109I", header, 76) if value not in (FREESECT, ENDOFCHAIN)
         ]
 
         sector_id = difat_start
@@ -106,9 +103,7 @@ class CompoundFile:
             sector = self._sector(sector_id)
             entry_count = self.sector_size // 4 - 1
             difat.extend(
-                value
-                for value in struct.unpack_from(f"<{entry_count}I", sector, 0)
-                if value != FREESECT
+                value for value in struct.unpack_from(f"<{entry_count}I", sector, 0) if value != FREESECT
             )
             sector_id = struct.unpack_from("<I", sector, self.sector_size - 4)[0]
             if sector_id == ENDOFCHAIN:
@@ -116,11 +111,7 @@ class CompoundFile:
 
         self.fat: list[int] = []
         for fat_sector_id in difat[: self.num_fat_sectors]:
-            self.fat.extend(
-                struct.unpack(
-                    f"<{self.sector_size // 4}I", self._sector(fat_sector_id)
-                )
-            )
+            self.fat.extend(struct.unpack(f"<{self.sector_size // 4}I", self._sector(fat_sector_id)))
 
         directory_data = self._read_chain(self.directory_start)
         self.directory_entries: list[tuple[str, int, int, int]] = []
@@ -129,17 +120,11 @@ class CompoundFile:
             if len(entry) < 128:
                 break
             name_length = struct.unpack_from("<H", entry, 64)[0]
-            name = (
-                entry[: max(0, name_length - 2)].decode("utf-16le", "replace")
-                if name_length >= 2
-                else ""
-            )
+            name = entry[: max(0, name_length - 2)].decode("utf-16le", "replace") if name_length >= 2 else ""
             object_type = entry[66]
             start_sector = struct.unpack_from("<I", entry, 116)[0]
             stream_size = struct.unpack_from("<Q", entry, 120)[0]
-            self.directory_entries.append(
-                (name, object_type, start_sector, stream_size)
-            )
+            self.directory_entries.append((name, object_type, start_sector, stream_size))
 
         try:
             root = next(entry for entry in self.directory_entries if entry[1] == 5)
@@ -147,24 +132,13 @@ class CompoundFile:
             raise ImportErrorWithMessage("无法读取 .xls 的根目录") from exc
 
         self.mini_fat: list[int] = []
-        if (
-            self.num_mini_fat_sectors
-            and self.mini_fat_start not in (FREESECT, ENDOFCHAIN)
-        ):
-            mini_fat_data = self._read_chain(
-                self.mini_fat_start, max_sectors=self.num_mini_fat_sectors
-            )
+        if self.num_mini_fat_sectors and self.mini_fat_start not in (FREESECT, ENDOFCHAIN):
+            mini_fat_data = self._read_chain(self.mini_fat_start, max_sectors=self.num_mini_fat_sectors)
             usable_length = len(mini_fat_data) // 4 * 4
-            self.mini_fat = list(
-                struct.unpack(
-                    f"<{usable_length // 4}I", mini_fat_data[:usable_length]
-                )
-            )
+            self.mini_fat = list(struct.unpack(f"<{usable_length // 4}I", mini_fat_data[:usable_length]))
 
         root_start, root_size = root[2], root[3]
-        self.mini_stream = (
-            self._read_chain(root_start)[:root_size] if root_size else b""
-        )
+        self.mini_stream = self._read_chain(root_start)[:root_size] if root_size else b""
 
     def _sector(self, sector_id: int) -> bytes:
         offset = 512 + sector_id * self.sector_size
@@ -174,11 +148,7 @@ class CompoundFile:
         chunks: list[bytes] = []
         seen: set[int] = set()
         sector_id = start_sector
-        while (
-            sector_id not in (FREESECT, ENDOFCHAIN)
-            and sector_id < len(self.fat)
-            and sector_id not in seen
-        ):
+        while sector_id not in (FREESECT, ENDOFCHAIN) and sector_id < len(self.fat) and sector_id not in seen:
             seen.add(sector_id)
             chunks.append(self._sector(sector_id))
             if max_sectors is not None and len(chunks) >= max_sectors:
@@ -258,11 +228,7 @@ class SegmentedReader:
                 self.position = 0
                 continue
             take = min(length, available)
-            output.extend(
-                self.segments[self.segment_index][
-                    self.position : self.position + take
-                ]
-            )
+            output.extend(self.segments[self.segment_index][self.position : self.position + take])
             self.position += take
             length -= take
         return bytes(output)
@@ -299,14 +265,10 @@ class SegmentedReader:
                 continue
 
             byte_count = take * bytes_per_character
-            raw = self.segments[self.segment_index][
-                self.position : self.position + byte_count
-            ]
+            raw = self.segments[self.segment_index][self.position : self.position + byte_count]
             self.position += byte_count
             remaining -= take
-            parts.append(
-                raw.decode("utf-16le" if current_wide else "latin1", "replace")
-            )
+            parts.append(raw.decode("utf-16le" if current_wide else "latin1", "replace"))
 
         return "".join(parts)
 
@@ -322,14 +284,8 @@ def parse_shared_strings(segments: list[bytes]) -> list[str]:
         wide = bool(flags & 0x01)
         has_rich_text = bool(flags & 0x08)
         has_extended_data = bool(flags & 0x04)
-        rich_run_count = (
-            struct.unpack("<H", reader.read_raw(2))[0] if has_rich_text else 0
-        )
-        extended_length = (
-            struct.unpack("<I", reader.read_raw(4))[0]
-            if has_extended_data
-            else 0
-        )
+        rich_run_count = struct.unpack("<H", reader.read_raw(2))[0] if has_rich_text else 0
+        extended_length = struct.unpack("<I", reader.read_raw(4))[0] if has_extended_data else 0
 
         value = reader.read_characters(character_count, wide)
         if rich_run_count:
@@ -355,9 +311,7 @@ def read_xls_rows(path: Path) -> list[list[Any]]:
             name_length = payload[6]
             name_flags = payload[7]
             name_bytes = payload[8 : 8 + name_length * (2 if name_flags & 1 else 1)]
-            sheet_name = name_bytes.decode(
-                "utf-16le" if name_flags & 1 else "latin1", "replace"
-            )
+            sheet_name = name_bytes.decode("utf-16le" if name_flags & 1 else "latin1", "replace")
             sheet_positions.append((sheet_position, sheet_name))
         elif record_id == 0x00FC:  # SST
             segments = [payload]
@@ -380,11 +334,7 @@ def read_xls_rows(path: Path) -> list[list[Any]]:
     for _offset, record_id, payload in iter_biff_records(workbook, start, end):
         if record_id == 0x00FD and len(payload) >= 10:  # LABELSST
             row, column, _xf, string_index = struct.unpack_from("<HHHI", payload, 0)
-            cells[(row, column)] = (
-                shared_strings[string_index]
-                if string_index < len(shared_strings)
-                else ""
-            )
+            cells[(row, column)] = shared_strings[string_index] if string_index < len(shared_strings) else ""
         elif record_id == 0x0203 and len(payload) >= 14:  # NUMBER
             row, column, _xf = struct.unpack_from("<HHH", payload, 0)
             cells[(row, column)] = struct.unpack_from("<d", payload, 6)[0]
@@ -401,16 +351,11 @@ def read_xls_rows(path: Path) -> list[list[Any]]:
                 cells[(row, column)] = decode_rk(rk)
         elif record_id == 0x0204 and len(payload) >= 8:  # LABEL
             row, column, _xf, length = struct.unpack_from("<HHHH", payload, 0)
-            cells[(row, column)] = payload[8 : 8 + length].decode(
-                "latin1", "replace"
-            )
+            cells[(row, column)] = payload[8 : 8 + length].decode("latin1", "replace")
 
     max_row = max((row for row, _column in cells), default=-1)
     max_column = max((column for _row, column in cells), default=-1)
-    return [
-        [cells.get((row, column)) for column in range(max_column + 1)]
-        for row in range(max_row + 1)
-    ]
+    return [[cells.get((row, column)) for column in range(max_column + 1)] for row in range(max_row + 1)]
 
 
 @dataclass(frozen=True)
@@ -456,9 +401,7 @@ def extract_transactions(rows: list[list[Any]], platform: str) -> list[Transacti
 
     for row_index, row in enumerate(rows):
         current_map = {
-            str(value).strip(): column_index
-            for column_index, value in enumerate(row)
-            if value is not None
+            str(value).strip(): column_index for column_index, value in enumerate(row) if value is not None
         }
         if required_headers.issubset(current_map):
             header_row_index = row_index
@@ -466,12 +409,11 @@ def extract_transactions(rows: list[list[Any]], platform: str) -> list[Transacti
             break
 
     if header_row_index < 0:
-        raise ImportErrorWithMessage(
-            "找不到包含“交易时间、交易金额、摘要”的表头"
-        )
+        raise ImportErrorWithMessage("找不到包含“交易时间、交易金额、摘要”的表头")
 
     transactions: list[Transaction] = []
     for row_index, row in enumerate(rows[header_row_index + 1 :], header_row_index + 1):
+
         def get_value(header: str) -> Any:
             column = header_map[header]
             return row[column] if column < len(row) else None
@@ -511,9 +453,7 @@ class FinanceHttpClient:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.cookie_jar = http.cookiejar.CookieJar()
-        self.opener = build_opener(
-            HTTPCookieProcessor(self.cookie_jar), NoRedirectHandler()
-        )
+        self.opener = build_opener(HTTPCookieProcessor(self.cookie_jar), NoRedirectHandler())
         self.jsessionid = jsessionid.strip() if jsessionid else None
         self.user_generation = None
         self._account_generations = {}
@@ -550,20 +490,15 @@ class FinanceHttpClient:
             location = exc.headers.get("Location", "")
             if exc.code in (301, 302, 303, 307, 308):
                 raise ImportErrorWithMessage(
-                    "服务器发生重定向，登录 Session 可能已经失效。"
-                    f" Location={location!r}"
+                    f"服务器发生重定向，登录 Session 可能已经失效。 Location={location!r}"
                 ) from exc
             body_text = exc.read().decode("utf-8", "replace")
-            raise ImportErrorWithMessage(
-                f"HTTP {exc.code}：{body_text[:500]}"
-            ) from exc
+            raise ImportErrorWithMessage(f"HTTP {exc.code}：{body_text[:500]}") from exc
         except URLError as exc:
             raise ImportErrorWithMessage(f"无法连接服务器：{exc.reason}") from exc
 
     def login(self, endpoint: str, email: str, password: str) -> None:
-        status, body, _headers = self._request(
-            endpoint, form={"emailAddress": email, "password": password}
-        )
+        status, body, _headers = self._request(endpoint, form={"emailAddress": email, "password": password})
         if status != 200:
             raise ImportErrorWithMessage(f"登录接口返回 HTTP {status}")
         try:
@@ -581,7 +516,11 @@ class FinanceHttpClient:
             status, body, _headers = self._request("/getUserProfile")
             profile = self._successful_json(status, body, "Identity")
             generation = profile.get("userGeneration")
-            if profile.get("id") != EXPECTED_USER_ID or not isinstance(generation, str) or len(generation) != 36:
+            if (
+                profile.get("id") != EXPECTED_USER_ID
+                or not isinstance(generation, str)
+                or len(generation) != 36
+            ):
                 raise ImportErrorWithMessage("The authenticated owner does not match this import.")
             self.user_generation = generation
         form = transaction.form_data()
@@ -593,27 +532,35 @@ class FinanceHttpClient:
         if platform not in self._account_generations:
             page, matches = 1, []
             while True:
-                status, body, _headers = self._request("/getPlatforms", json_data={"page": page, "pageSize": 100, "q": platform})
+                status, body, _headers = self._request(
+                    "/getPlatforms", json_data={"page": page, "pageSize": 100, "q": platform}
+                )
                 result = self._successful_json(status, body, "Account identity")
                 items = result.get("items")
                 if not isinstance(items, list) or len(items) > 100 or type(result.get("hasNext")) is not bool:
                     raise ImportErrorWithMessage("Invalid account pagination.")
-                matches.extend(item for item in items if isinstance(item, dict) and item.get("name") == platform)
+                matches.extend(
+                    item for item in items if isinstance(item, dict) and item.get("name") == platform
+                )
                 if not result["hasNext"]:
                     break
                 if not items:
                     raise ImportErrorWithMessage("Incomplete account pagination.")
                 page += 1
-            if len(matches) != 1 or not isinstance(matches[0].get("generation"), str) or len(matches[0]["generation"]) != 36:
-                raise ImportErrorWithMessage("The import account is missing, ambiguous, or has no generation.")
+            if (
+                len(matches) != 1
+                or not isinstance(matches[0].get("generation"), str)
+                or len(matches[0]["generation"]) != 36
+            ):
+                raise ImportErrorWithMessage(
+                    "The import account is missing, ambiguous, or has no generation."
+                )
             self._account_generations[platform] = matches[0]["generation"]
         form["platformGeneration"] = self._account_generations[platform]
         return form
 
     def add_transaction(self, endpoint: str, transaction: Transaction) -> None:
-        status, body, _headers = self._request(
-            endpoint, form=self._identity_form(transaction)
-        )
+        status, body, _headers = self._request(endpoint, form=self._identity_form(transaction))
         self._successful_json(status, body, "新增")
 
     @staticmethod
@@ -636,18 +583,28 @@ class FinanceHttpClient:
             status, body, _headers = self._request(
                 "/getIncomeAndExpenditureData",
                 json_data={
-                    "filterType": [], "filterPlatform": [], "filterMonth": [],
-                    "filterDateOfMonth": [], "filterYear": [],
-                    "page": page, "pageSize": 100, "section": "all",
+                    "filterType": [],
+                    "filterPlatform": [],
+                    "filterMonth": [],
+                    "filterDateOfMonth": [],
+                    "filterYear": [],
+                    "page": page,
+                    "pageSize": 100,
+                    "section": "all",
                 },
             )
             result = self._successful_json(status, body, "查询")
             items, total = result.get("items"), result.get("total")
             has_next = result.get("hasNext")
-            if (not isinstance(items, list) or len(items) > 100
-                    or not all(isinstance(item, dict) for item in items)
-                    or type(total) is not int or total < 0
-                    or type(has_next) is not bool or result.get("page", page) != page):
+            if (
+                not isinstance(items, list)
+                or len(items) > 100
+                or not all(isinstance(item, dict) for item in items)
+                or type(total) is not int
+                or total < 0
+                or type(has_next) is not bool
+                or result.get("page", page) != page
+            ):
                 raise ImportErrorWithMessage("查询接口返回的分页信息无效")
             if expected_total is None:
                 expected_total = total
@@ -673,9 +630,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_checkpoint(
-    checkpoint_path: Path, source_hash: str, restart: bool
-) -> set[int]:
+def load_checkpoint(checkpoint_path: Path, source_hash: str, restart: bool) -> set[int]:
     if restart and checkpoint_path.exists():
         checkpoint_path.unlink()
     if not checkpoint_path.exists():
@@ -693,33 +648,23 @@ def load_checkpoint(
     return {int(row) for row in data.get("completed_source_rows", [])}
 
 
-def save_checkpoint(
-    checkpoint_path: Path, source_hash: str, completed_rows: set[int]
-) -> None:
+def save_checkpoint(checkpoint_path: Path, source_hash: str, completed_rows: set[int]) -> None:
     payload = {
         "source_sha256": source_hash,
         "expected_user_id": EXPECTED_USER_ID,
         "completed_source_rows": sorted(completed_rows),
     }
     temporary = checkpoint_path.with_suffix(checkpoint_path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(checkpoint_path)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="批量调用 /addIncomeOrExpense 导入邮储银行交易流水"
-    )
+    parser = argparse.ArgumentParser(description="批量调用 /addIncomeOrExpense 导入邮储银行交易流水")
     parser.add_argument("--xls", default=DEFAULT_XLS, help="银行流水 .xls 文件")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Web 应用根地址")
-    parser.add_argument(
-        "--endpoint", default=DEFAULT_ENDPOINT, help="新增交易 Servlet 路径"
-    )
-    parser.add_argument(
-        "--platform", default=DEFAULT_PLATFORM, help="固定写入的 platform"
-    )
+    parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="新增交易 Servlet 路径")
+    parser.add_argument("--platform", default=DEFAULT_PLATFORM, help="固定写入的 platform")
     parser.add_argument("--email", default=os.getenv("FINANCE_EMAIL"))
     parser.add_argument("--password", default=os.getenv("FINANCE_PASSWORD"))
     parser.add_argument(
@@ -737,9 +682,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="仅允许 1；金融写入不自动重试，失败后须先核对服务器记录",
     )
     parser.add_argument("--limit", type=int, help="仅处理前 N 条待导入记录")
-    parser.add_argument(
-        "--checkpoint", default=DEFAULT_CHECKPOINT, help="断点续传检查点文件"
-    )
+    parser.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT, help="断点续传检查点文件")
     parser.add_argument("--restart", action="store_true", help="清除检查点并从头导入")
     parser.add_argument("--dry-run", action="store_true", help="只解析并预览，不发请求")
     parser.add_argument("--yes", action="store_true", help="不询问确认，直接开始")
@@ -774,22 +717,14 @@ def main() -> int:
 
     income_count = sum(tx.type == "income" for tx in transactions)
     expense_count = len(transactions) - income_count
-    print(
-        f"解析完成：共 {len(transactions)} 条，"
-        f"income {income_count} 条，expense {expense_count} 条。"
-    )
+    print(f"解析完成：共 {len(transactions)} 条，income {income_count} 条，expense {expense_count} 条。")
     print(f"检查点已完成：{len(completed_rows)} 条；本次待处理：{len(pending)} 条。")
     print(f"固定 platform：{args.platform}")
-    print(
-        f"目标用户：ID={EXPECTED_USER_ID}（由登录 Session 决定，userID 不会作为表单字段发送）"
-    )
+    print(f"目标用户：ID={EXPECTED_USER_ID}（由登录 Session 决定，userID 不会作为表单字段发送）")
 
     preview = pending[:10]
     for tx in preview:
-        print(
-            f"  Excel 第 {tx.source_row} 行 | {tx.date} | {tx.type:7s} | "
-            f"{tx.amount:>10s} | {tx.name}"
-        )
+        print(f"  Excel 第 {tx.source_row} 行 | {tx.date} | {tx.type:7s} | {tx.amount:>10s} | {tx.name}")
     if len(pending) > len(preview):
         print(f"  ……另有 {len(pending) - len(preview)} 条")
 
@@ -811,9 +746,11 @@ def main() -> int:
             raise ImportErrorWithMessage("必须提供 ID=2 用户的账号密码或 JSESSIONID")
 
     if not args.yes:
-        answer = input(
-            f"将向 {args.base_url}{args.endpoint} 连续提交 {len(pending)} 条记录，继续？[y/N] "
-        ).strip().lower()
+        answer = (
+            input(f"将向 {args.base_url}{args.endpoint} 连续提交 {len(pending)} 条记录，继续？[y/N] ")
+            .strip()
+            .lower()
+        )
         if answer not in ("y", "yes"):
             print("已取消。")
             return 0
@@ -863,9 +800,7 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-    print(
-        "完成：每条写入均已收到明确成功响应。建议使用 --verify-count 核对服务器记录。"
-    )
+    print("完成：每条写入均已收到明确成功响应。建议使用 --verify-count 核对服务器记录。")
     return 0
 
 

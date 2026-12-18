@@ -1,4 +1,5 @@
 """Exercise both Nginx hops against a synthetic servlet and admission service."""
+
 from contextlib import closing
 from http.client import HTTPConnection, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,7 +43,14 @@ class RouteTests(unittest.TestCase):
             self.assertIn(path, routes())
             for prefix in ["", "/sumbrim"]:
                 self.assertRegex(PUBLIC_HOST + ":" + prefix + path + "?a=b", pattern)
-        for path in ["/", "/api/server", "/internal/recovery-ready", "/assets/js/app.js", "/login;id=x", "/login/../register"]:
+        for path in [
+            "/",
+            "/api/server",
+            "/internal/recovery-ready",
+            "/assets/js/app.js",
+            "/login;id=x",
+            "/login/../register",
+        ]:
             self.assertNotRegex(PUBLIC_HOST + ":" + path, pattern)
         self.assertNotRegex("other.example:/login", pattern)
         self.assertIn("ssl_verify_client on;", origin)
@@ -60,12 +68,38 @@ def free_port():
 
 def identity(path, name, purpose):
     path.mkdir()
-    subprocess.run(["openssl", "req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
-                    "-nodes", "-x509", "-days", "1", "-subj", "/CN=" + name,
-                    "-addext", "subjectAltName=DNS:" + name, "-addext", "basicConstraints=critical,CA:FALSE",
-                    "-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=" + purpose,
-                    "-keyout", str(path / "local.key"), "-out", str(path / "local.crt")],
-                   check=True, capture_output=True, timeout=10)
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-new",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:prime256v1",
+            "-nodes",
+            "-x509",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=" + name,
+            "-addext",
+            "subjectAltName=DNS:" + name,
+            "-addext",
+            "basicConstraints=critical,CA:FALSE",
+            "-addext",
+            "keyUsage=critical,digitalSignature",
+            "-addext",
+            "extendedKeyUsage=" + purpose,
+            "-keyout",
+            str(path / "local.key"),
+            "-out",
+            str(path / "local.crt"),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
 
 
 class Backend(BaseHTTPRequestHandler):
@@ -107,10 +141,18 @@ class NginxTests(unittest.TestCase):
         self.addCleanup(self.backend.shutdown)
         self.port, self.origin = free_port(), free_port()
         backend = f"127.0.0.1:{self.backend.server_port}"
-        edge = (render(1, "127.0.0.1").replace(TLS, str(root / "edge"))
-                .replace(SOCKET, str(root / "edge.sock")).replace("127.0.0.1:443;", f"127.0.0.1:{self.origin};"))
-        origin = (render(2, "127.0.0.1").replace(TLS, str(root / "origin"))
-                  .replace("0.0.0.0:443", f"127.0.0.1:{self.origin}").replace("127.0.0.1:944", backend))
+        edge = (
+            render(1, "127.0.0.1")
+            .replace(TLS, str(root / "edge"))
+            .replace(SOCKET, str(root / "edge.sock"))
+            .replace("127.0.0.1:443;", f"127.0.0.1:{self.origin};")
+        )
+        origin = (
+            render(2, "127.0.0.1")
+            .replace(TLS, str(root / "origin"))
+            .replace("0.0.0.0:443", f"127.0.0.1:{self.origin}")
+            .replace("127.0.0.1:944", backend)
+        )
         # Match the generated entry's variable lookup order, GET dispatch and
         # header overwrite policy. No external server or credentials are used.
         common = f"""
@@ -151,15 +193,16 @@ class NginxTests(unittest.TestCase):
         """
         config = root / "nginx.conf"
         config.write_text(conf)
-        self.process = subprocess.Popen(["nginx", "-p", str(root), "-c", str(config), "-g", "daemon off;"],
-                                        stderr=subprocess.PIPE)
+        self.process = subprocess.Popen(
+            ["nginx", "-p", str(root), "-c", str(config), "-g", "daemon off;"], stderr=subprocess.PIPE
+        )
         self.addCleanup(self.stop)
         for _ in range(100):
             if self.process.poll() is not None:
                 self.fail(self.process.stderr.read().decode())
             if (root / "edge.sock").exists():
                 break
-            time.sleep(.02)
+            time.sleep(0.02)
         self.root = root
 
     def stop(self):
@@ -168,11 +211,22 @@ class NginxTests(unittest.TestCase):
 
     def request(self, path, body=None, mobile=False):
         with closing(HTTPConnection("127.0.0.1", self.port, timeout=5)) as connection:
-            connection.request("GET" if body is None else "POST", path, body, {
-                "Host": PUBLIC_HOST, "Origin": "https://" + PUBLIC_HOST, "Cookie": "JSESSIONID=opaque.n1",
-                "Authorization": "Bearer test-only", "X-Sumbrim-Operation-Id": "test-operation",
-                "X-Real-IP": "untrusted", "X-Sumbrim-Ingress-Node": "untrusted",
-                "X-Sumbrim-Ingress-Token": "untrusted", "X-Test-Mobile": str(int(mobile))})
+            connection.request(
+                "GET" if body is None else "POST",
+                path,
+                body,
+                {
+                    "Host": PUBLIC_HOST,
+                    "Origin": "https://" + PUBLIC_HOST,
+                    "Cookie": "JSESSIONID=opaque.n1",
+                    "Authorization": "Bearer test-only",
+                    "X-Sumbrim-Operation-Id": "test-operation",
+                    "X-Real-IP": "untrusted",
+                    "X-Sumbrim-Ingress-Node": "untrusted",
+                    "X-Sumbrim-Ingress-Token": "untrusted",
+                    "X-Test-Mobile": str(int(mobile)),
+                },
+            )
             response = connection.getresponse()
             response.read()
             return response.status, response.getheader("Set-Cookie")
@@ -184,10 +238,16 @@ class NginxTests(unittest.TestCase):
         self.assertEqual(len(self.backend.seen), 1)
         path, data, headers = self.backend.seen[0]
         self.assertEqual((path, data), ("/sumbrim/login?a=1", b'{"test":true}'))
-        for key, value in {"Cookie": "JSESSIONID=opaque.n1", "X-Real-IP": "127.0.0.1",
-                           "Authorization": "Bearer test-only", "Host": PUBLIC_HOST, "Origin": "https://" + PUBLIC_HOST,
-                           "X-Sumbrim-Operation-Id": "test-operation", "X-Sumbrim-Ingress-Node": "1",
-                           "X-Sumbrim-Ingress-Token": "test-only"}.items():
+        for key, value in {
+            "Cookie": "JSESSIONID=opaque.n1",
+            "X-Real-IP": "127.0.0.1",
+            "Authorization": "Bearer test-only",
+            "Host": PUBLIC_HOST,
+            "Origin": "https://" + PUBLIC_HOST,
+            "X-Sumbrim-Operation-Id": "test-operation",
+            "X-Sumbrim-Ingress-Node": "1",
+            "X-Sumbrim-Ingress-Token": "test-only",
+        }.items():
             self.assertEqual(headers.get_all(key), [value])
         self.assertEqual(self.request("/api/v1/assets?x=1")[0], 200)
         self.assertEqual(self.backend.seen[-1][0], "/sumbrim/api/v1/assets?x=1")
@@ -202,7 +262,9 @@ class NginxTests(unittest.TestCase):
     def test_missing_client_certificate(self):
         ctx = ssl.create_default_context(cafile=str(self.root / "origin/local.crt"))
         with closing(HTTPSConnection(ORIGIN, self.origin, context=ctx, timeout=5)) as connection:
-            connection._create_connection = lambda *a, **kw: socket.create_connection(("127.0.0.1", self.origin), timeout=5)
+            connection._create_connection = lambda *a, **kw: socket.create_connection(
+                ("127.0.0.1", self.origin), timeout=5
+            )
             try:
                 connection.request("GET", "/sumbrim/getExchangeRates")
                 self.assertIn(connection.getresponse().status, [400, 403])

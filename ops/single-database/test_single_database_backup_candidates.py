@@ -1,4 +1,5 @@
 """Offline checks for candidate location and private-directory safeguards."""
+
 import ast
 import json
 import os
@@ -18,8 +19,8 @@ def load_helpers():
     wanted = []
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id in ('PRIVATE', 'BACKUPS')
-                for target in node.targets):
+            isinstance(target, ast.Name) and target.id in ('PRIVATE', 'BACKUPS') for target in node.targets
+        ):
             wanted.append(node)
         if isinstance(node, ast.FunctionDef) and node.name in ('need', 'privatedir'):
             wanted.append(node)
@@ -52,8 +53,9 @@ class CandidateSafetyTest(unittest.TestCase):
                 check(link)
 
     def test_default_plan_does_not_touch_servers(self):
-        result = subprocess.run([sys.executable, '-B', str(SCRIPT)],
-                                check=True, capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, '-B', str(SCRIPT)], check=True, capture_output=True, text=True
+        )
         plan = json.loads(result.stdout)
         self.assertEqual(plan['mode'], 'LOCAL_PLAN_ONLY')
         self.assertEqual(plan['networkCalls'], 0)

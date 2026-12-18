@@ -8,9 +8,12 @@ import java.util.Map;
 final class LoginThrottle {
     private static final long WINDOW_MILLIS = 300_000L;
     private static final int LIMIT = 20, MAX_CLIENTS = 5000;
-    private record Bucket(long start, int attempts) { }
+
+    private record Bucket(long start, int attempts) {}
+
     private static final Map<String, Bucket> ATTEMPTS = new LinkedHashMap<>();
-    private LoginThrottle() { }
+
+    private LoginThrottle() {}
 
     static String client(HttpServletRequest request) {
         String peer = request.getRemoteAddr();
@@ -26,9 +29,11 @@ final class LoginThrottle {
         Bucket bucket = ATTEMPTS.get(client);
         if (bucket == null) {
             if (ATTEMPTS.size() >= MAX_CLIENTS) return false;
-            ATTEMPTS.put(client, new Bucket(now, 1)); return true;
+            ATTEMPTS.put(client, new Bucket(now, 1));
+            return true;
         }
         if (bucket.attempts() >= LIMIT) return false;
-        ATTEMPTS.put(client, new Bucket(bucket.start(), bucket.attempts() + 1)); return true;
+        ATTEMPTS.put(client, new Bucket(bucket.start(), bucket.attempts() + 1));
+        return true;
     }
 }

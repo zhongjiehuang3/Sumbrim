@@ -11,8 +11,11 @@ class DeregisterDriver {
         while (drivers.hasMoreElements()) {
             Driver driver = drivers.nextElement();
             if (driver.getClass().getClassLoader() == application) {
-                try { DriverManager.deregisterDriver(driver); }
-                catch (SQLException exception) { System.err.println("A database driver could not be deregistered."); }
+                try {
+                    DriverManager.deregisterDriver(driver);
+                } catch (SQLException exception) {
+                    System.err.println("A database driver could not be deregistered.");
+                }
             }
         }
     }

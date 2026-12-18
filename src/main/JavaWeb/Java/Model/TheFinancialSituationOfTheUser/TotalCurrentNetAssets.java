@@ -15,9 +15,17 @@ public class TotalCurrentNetAssets {
     public void calculateTotalCurrentNetAssets(Model.User user) {
         long total = 0;
         for (Currencies currency : Currencies.values()) {
-            long amount = Math.addExact(calculateTotalAmountForCurrency(user.getNonInvestmentAssets(), currency.name()),
-                    calculateTotalAmountForCurrency(user.getInvestmentAssets(), currency.name()));
-            total = Math.addExact(total, Computing.convertMinorUnits(amount, currency.name(), user.getCurrencyCurrentChosen()));
+            long amount =
+                    Math.addExact(
+                            calculateTotalAmountForCurrency(
+                                    user.getNonInvestmentAssets(), currency.name()),
+                            calculateTotalAmountForCurrency(
+                                    user.getInvestmentAssets(), currency.name()));
+            total =
+                    Math.addExact(
+                            total,
+                            Computing.convertMinorUnits(
+                                    amount, currency.name(), user.getCurrencyCurrentChosen()));
         }
         totalCurrentNetAssets = Computing.fromMinorUnits(total);
     }
@@ -26,7 +34,8 @@ public class TotalCurrentNetAssets {
         long total = 0;
         if (assets != null) {
             for (Asset asset : assets) {
-                if (currency.equals(asset.getCurrency())) total = Math.addExact(total, Computing.toMinorUnits(asset.getAmount()));
+                if (currency.equals(asset.getCurrency()))
+                    total = Math.addExact(total, Computing.toMinorUnits(asset.getAmount()));
             }
         }
         return total;

@@ -1,4 +1,5 @@
 """Local tests for SSH lifetimes, data flow and backup/recovery integrity."""
+
 import argparse
 import hashlib
 import json
@@ -22,13 +23,15 @@ class Connections(unittest.TestCase):
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
         self.paths = {n: self.directory / str(n) for n in (1, 2)}
-        self.args = argparse.Namespace(server1_control_socket=self.paths[1],
-                                       server2_control_socket=self.paths[2])
+        self.args = argparse.Namespace(
+            server1_control_socket=self.paths[1], server2_control_socket=self.paths[2]
+        )
         for p in self.paths.values():
             self.bind(p)
         self.run = self.enter_patch(mock.patch.object(root_ssh.subprocess, 'run'))
         self.run.side_effect = lambda argv, **kw: subprocess.CompletedProcess(
-            argv, 0, f"0 {argv[argv.index('-S') + 1][-1]}\n".encode())
+            argv, 0, f"0 {argv[argv.index('-S') + 1][-1]}\n".encode()
+        )
 
     def enter_patch(self, patch):
         self.addCleanup(patch.stop)
@@ -46,8 +49,14 @@ class Connections(unittest.TestCase):
                     argv = session.argv()
                     self.assertEqual(argv[-1], root_ssh.HOSTS[n])
                     self.assertEqual(argv[argv.index('-S') + 1], str(self.paths[n]))
-                    for flag in ('ProxyCommand=false', 'BatchMode=yes', 'StrictHostKeyChecking=yes',
-                                 'PubkeyAuthentication=no', 'PasswordAuthentication=no', '-T'):
+                    for flag in (
+                        'ProxyCommand=false',
+                        'BatchMode=yes',
+                        'StrictHostKeyChecking=yes',
+                        'PubkeyAuthentication=no',
+                        'PasswordAuthentication=no',
+                        '-T',
+                    ):
                         self.assertIn(flag, argv)
                     self.assertNotIn('-i', argv)
             opener.assert_not_called()
@@ -90,8 +99,10 @@ class Connections(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_no_terminal_means_no_password_login(self):
-        with mock.patch('builtins.open', side_effect=OSError), \
-             mock.patch.object(root_ssh.subprocess, 'Popen') as launch:
+        with (
+            mock.patch('builtins.open', side_effect=OSError),
+            mock.patch.object(root_ssh.subprocess, 'Popen') as launch,
+        ):
             with self.assertRaisesRegex(root_ssh.SessionError, 'terminal'):
                 with root_ssh.connect(argparse.Namespace()):
                     self.fail('missing TTY accepted')
@@ -99,6 +110,7 @@ class Connections(unittest.TestCase):
 
     def test_interactive_login_is_separate_from_work_and_closed_on_error(self):
         events = []
+
         def start(cmd, **kw):
             self.assertIn('PreferredAuthentications=password', cmd)
             self.assertIn('NumberOfPasswordPrompts=1', cmd)
@@ -110,9 +122,12 @@ class Connections(unittest.TestCase):
             proc = mock.Mock()
             proc.stdin.close.side_effect = lambda: events.append('closed')
             return proc
+
         paths = []
-        with mock.patch('builtins.open', mock.mock_open()), \
-             mock.patch.object(root_ssh.subprocess, 'Popen', side_effect=start) as launch:
+        with (
+            mock.patch('builtins.open', mock.mock_open()),
+            mock.patch.object(root_ssh.subprocess, 'Popen', side_effect=start) as launch,
+        ):
             with self.assertRaisesRegex(RuntimeError, 'interrupted'):
                 with root_ssh.connect(argparse.Namespace()) as sessions:
                     paths = [s.path for s in sessions.values()]
@@ -129,13 +144,21 @@ class ToolHashes(unittest.TestCase):
     def test_backup_review_and_offline_verification(self):
         cmd = [sys.executable, '-B', str(HERE / 'single_database_backup.py'), '--check-tools']
         output = subprocess.run(cmd, capture_output=True, check=True)
-        self.assertEqual(json.loads(output.stdout), {'mode':'TOOLS_VERIFIED', 'networkCalls':0,
-                                                     'filesChanged':False, 'controlSockets':[1,2]})
+        self.assertEqual(
+            json.loads(output.stdout),
+            {'mode': 'TOOLS_VERIFIED', 'networkCalls': 0, 'filesChanged': False, 'controlSockets': [1, 2]},
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ('single_database_backup.py', 'capture_config.py', 'remote_backup.py',
-                         'schema_fingerprint.py', 'archive_verify.py', 'recovery_envelope.cjs',
-                         'root_ssh.py'):
+            for name in (
+                'single_database_backup.py',
+                'capture_config.py',
+                'remote_backup.py',
+                'schema_fingerprint.py',
+                'archive_verify.py',
+                'recovery_envelope.cjs',
+                'root_ssh.py',
+            ):
                 shutil.copyfile(HERE / name, root / name)
             cmd[2] = str(root / 'single_database_backup.py')
             for name in ('capture_config.py', 'root_ssh.py'):
@@ -158,8 +181,14 @@ class ToolHashes(unittest.TestCase):
                 raw = (HERE / name).read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
                 (root / name).write_bytes(raw)
-            cmd = [sys.executable, '-B', str(root / 'single_database_restore.py'),
-                   '--execute', '--expected-package-sha256', digest]
+            cmd = [
+                sys.executable,
+                '-B',
+                str(root / 'single_database_restore.py'),
+                '--execute',
+                '--expected-package-sha256',
+                digest,
+            ]
             # No operational inputs. Stop at the next local guard on an intact package.
             good = subprocess.run(cmd, capture_output=True)
             self.assertIn(b'EXPLICIT_BINDINGS_REQUIRED', good.stderr)

@@ -11,14 +11,17 @@ public final class Computing {
     private Computing() {}
 
     public static final class ExchangeRateUnavailableException extends IllegalStateException {
-        public ExchangeRateUnavailableException() { super("Exchange rate is unavailable"); }
+        public ExchangeRateUnavailableException() {
+            super("Exchange rate is unavailable");
+        }
     }
 
     public static long toMinorUnits(String amount) {
         if (amount == null) throw new IllegalArgumentException("Amount is required");
         String value = amount.trim();
         if (value.length() > 64 || !STORED_AMOUNT.matcher(value).matches()) {
-            throw new IllegalArgumentException("Amount must be a decimal String with at most two decimal places");
+            throw new IllegalArgumentException(
+                    "Amount must be a decimal String with at most two decimal places");
         }
         int dot = value.indexOf('.');
         String fraction = dot < 0 ? "00" : (value.substring(dot + 1) + "0").substring(0, 2);
@@ -26,7 +29,8 @@ public final class Computing {
         try {
             return Long.parseLong(minor);
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("Amount exceeds the supported integer range", exception);
+            throw new IllegalArgumentException(
+                    "Amount exceeds the supported integer range", exception);
         }
     }
 
@@ -41,7 +45,9 @@ public final class Computing {
     }
 
     public static String normalize(String amount) {
-        if (amount == null || amount.trim().length() > 64 || !AMOUNT.matcher(amount.trim()).matches()) {
+        if (amount == null
+                || amount.trim().length() > 64
+                || !AMOUNT.matcher(amount.trim()).matches()) {
             throw new IllegalArgumentException("Amount must have at most two decimal places");
         }
         return fromMinorUnits(toMinorUnits(amount));
@@ -69,7 +75,9 @@ public final class Computing {
     /** Amounts stay integral; ratios are dimensionless and may be displayed as doubles. */
     public static double percentage(String numerator, String denominator) {
         long denominatorMinor = toMinorUnits(denominator);
-        return denominatorMinor == 0 ? 0.0 : (double) toMinorUnits(numerator) / denominatorMinor * 100.0;
+        return denominatorMinor == 0
+                ? 0.0
+                : (double) toMinorUnits(numerator) / denominatorMinor * 100.0;
     }
 
     /** Integer proportional amount, rounded half away from zero to the nearest minor unit. */
@@ -94,12 +102,15 @@ public final class Computing {
         Currencies.valueOf(fromCurrency);
         Currencies.valueOf(toCurrency);
         if (fromCurrency.equals(toCurrency) || minor == 0) return minor;
-        double rate = ExchangeRateForVariousCurrencies.currencyConversion(toCurrency, 1.0, fromCurrency);
+        double rate =
+                ExchangeRateForVariousCurrencies.currencyConversion(toCurrency, 1.0, fromCurrency);
         if (!Double.isFinite(rate) || rate <= 0) {
             throw new ExchangeRateUnavailableException();
         }
         double convertedMinor = minor * rate;
-        if (!Double.isFinite(convertedMinor) || convertedMinor >= 0x1.0p63 || convertedMinor <= -0x1.0p63) {
+        if (!Double.isFinite(convertedMinor)
+                || convertedMinor >= 0x1.0p63
+                || convertedMinor <= -0x1.0p63) {
             throw new ArithmeticException("Converted amount exceeds the supported integer range");
         }
         return convertedMinor < 0 ? -Math.round(-convertedMinor) : Math.round(convertedMinor);

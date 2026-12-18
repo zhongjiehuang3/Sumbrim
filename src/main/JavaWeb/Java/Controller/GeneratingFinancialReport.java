@@ -10,8 +10,13 @@ import jakarta.servlet.http.HttpServletResponse;
 public class GeneratingFinancialReport extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) {
-        ApiSupport.serve(request, response, false, Model.Controller.ReadData::financialReportWithPerformance);
+        ApiSupport.serve(
+                request,
+                response,
+                false,
+                Model.Controller.ReadData::financialReportWithPerformance);
     }
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         doGet(request, response);

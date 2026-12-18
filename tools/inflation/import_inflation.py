@@ -5,6 +5,7 @@ Run CreateAllTables and SetIds under deployment maintenance before using --apply
 Keep incompatible old writers stopped. Data, generation, recycle-pool and allocator
 changes commit together; this importer never performs schema migrations.
 """
+
 import argparse
 import csv
 import datetime as dt
@@ -22,7 +23,6 @@ RECORDER = "ID_RECORDER_" + TABLE
 MAX_ID = 2147483647
 CATALOG = json.loads((Path(__file__).resolve().parent / "data/sources.json").read_text(encoding="utf-8"))
 SOURCES = CATALOG["series"]
-
 
 
 def month(value):
@@ -62,9 +62,12 @@ def load_csv(path):
             parts = [part for part in SOURCES.get(currency, []) if part["start"] <= period <= part["end"]]
             if len(parts) != 1 or period in CATALOG["gaps"].get(currency, []):
                 raise ValueError("Unknown currency, unsupported month or documented gap")
-            if (row.get("frequency") != "monthly" or row.get("accessed_at") != CATALOG["asOf"]
-                    or row.get("source_url") != parts[0]["url"]
-                    or any(row.get(key) != parts[0][key] for key in ("source", "measure"))):
+            if (
+                row.get("frequency") != "monthly"
+                or row.get("accessed_at") != CATALOG["asOf"]
+                or row.get("source_url") != parts[0]["url"]
+                or any(row.get(key) != parts[0][key] for key in ("source", "measure"))
+            ):
                 raise ValueError("Observation does not match the documented monthly series")
             key = (currency, date)
             value = exact_rate(row["rate"])
@@ -94,14 +97,24 @@ def expand_existing(rows, source=None, conflicts=None):
             observed_rates.setdefault(key, set()).add(value)
             if len(observed_rates[key]) > 1:
                 if source is None or key not in source:
-                    raise ValueError(f"Conflicting existing intervals at {currency} {cursor}; no verified source covers this month")
+                    raise ValueError(
+                        f"Conflicting existing intervals at {currency} {cursor}; no verified source covers this month"
+                    )
                 monthly[key] = source[key]
             else:
                 monthly[key] = value
             cursor = next_month(cursor)
     if conflicts is not None:
-        conflicts.extend({"currency": key[0], "date": str(key[1]), "old_rates": [str(value) for value in sorted(values)],
-                          "source_rate": str(source[key])} for key, values in sorted(observed_rates.items()) if len(values) > 1)
+        conflicts.extend(
+            {
+                "currency": key[0],
+                "date": str(key[1]),
+                "old_rates": [str(value) for value in sorted(values)],
+                "source_rate": str(source[key]),
+            }
+            for key, values in sorted(observed_rates.items())
+            if len(values) > 1
+        )
     return monthly
 
 
@@ -109,17 +122,33 @@ def compact(monthly):
     spans = []
     for (currency, date), value in sorted(monthly.items()):
         previous = spans[-1] if spans else None
-        if previous and previous["VARIOUS_CURRENCIES"] == currency and previous["AIR_IN_VARIOUS_CURRENCIES"] == value and next_month(previous["OBSERVED_THROUGH"]) == date:
+        if (
+            previous
+            and previous["VARIOUS_CURRENCIES"] == currency
+            and previous["AIR_IN_VARIOUS_CURRENCIES"] == value
+            and next_month(previous["OBSERVED_THROUGH"]) == date
+        ):
             previous["OBSERVED_THROUGH"] = date
         else:
-            spans.append({"VARIOUS_CURRENCIES": currency, "DATE": date, "OBSERVED_THROUGH": date, "AIR_IN_VARIOUS_CURRENCIES": value})
+            spans.append(
+                {
+                    "VARIOUS_CURRENCIES": currency,
+                    "DATE": date,
+                    "OBSERVED_THROUGH": date,
+                    "AIR_IN_VARIOUS_CURRENCIES": value,
+                }
+            )
     return spans
 
 
 def plan(rows, source):
     existing_conflicts = []
     existing = expand_existing(rows, source, existing_conflicts)
-    conflicts = [{"currency": key[0], "date": str(key[1]), "old_rate": str(existing[key]), "source_rate": str(value)} for key, value in sorted(source.items()) if key in existing and existing[key] != value]
+    conflicts = [
+        {"currency": key[0], "date": str(key[1]), "old_rate": str(existing[key]), "source_rate": str(value)}
+        for key, value in sorted(source.items())
+        if key in existing and existing[key] != value
+    ]
     combined = {**existing, **source}
     spans = compact(combined)
     coverage = []
@@ -127,16 +156,32 @@ def plan(rows, source):
         supplied = sorted(key[1] for key in source if key[0] == currency)
         merged = sorted(key[1] for key in combined if key[0] == currency)
         if merged:
-            coverage.append({"currency": currency, "source_from": str(supplied[0]) if supplied else None,
-                             "source_through": str(supplied[-1]) if supplied else None, "source_months": len(supplied),
-                             "retained_existing_outside_source": sum(1 for key in existing if key[0] == currency and key not in source),
-                             "final_from": str(merged[0]), "final_through": str(merged[-1]),
-                             "final_spans": sum(s["VARIOUS_CURRENCIES"] == currency for s in spans)})
-    report = {"existing_rows": len(rows), "existing_known_months": len(existing), "source_observations": len(source),
-              "new_months": sum(key not in existing for key in source), "conflicts": conflicts,
-              "existing_conflicts_resolved_by_source": existing_conflicts,
-              "final_known_months": len(combined), "final_rows": len(spans),
-              "collapsed_known_months": len(combined) - len(spans), "coverage": coverage}
+            coverage.append(
+                {
+                    "currency": currency,
+                    "source_from": str(supplied[0]) if supplied else None,
+                    "source_through": str(supplied[-1]) if supplied else None,
+                    "source_months": len(supplied),
+                    "retained_existing_outside_source": sum(
+                        1 for key in existing if key[0] == currency and key not in source
+                    ),
+                    "final_from": str(merged[0]),
+                    "final_through": str(merged[-1]),
+                    "final_spans": sum(s["VARIOUS_CURRENCIES"] == currency for s in spans),
+                }
+            )
+    report = {
+        "existing_rows": len(rows),
+        "existing_known_months": len(existing),
+        "source_observations": len(source),
+        "new_months": sum(key not in existing for key in source),
+        "conflicts": conflicts,
+        "existing_conflicts_resolved_by_source": existing_conflicts,
+        "final_known_months": len(combined),
+        "final_rows": len(spans),
+        "collapsed_known_months": len(combined) - len(spans),
+        "coverage": coverage,
+    }
     return spans, report
 
 
@@ -154,16 +199,32 @@ def read_rows(cursor, columns, locking=False):
         selected += ",OBSERVED_THROUGH"
     if "GENERATION" in columns:
         selected += ",GENERATION"
-    cursor.execute(f"SELECT {selected} FROM {TABLE} ORDER BY VARIOUS_CURRENCIES,DATE,ID" + (" FOR UPDATE" if locking else ""))
+    cursor.execute(
+        f"SELECT {selected} FROM {TABLE} ORDER BY VARIOUS_CURRENCIES,DATE,ID"
+        + (" FOR UPDATE" if locking else "")
+    )
     return list(cursor.fetchall())
 
 
 def backup(path, rows, recorder, allocation_state, ranges, source_hash, columns):
     path.mkdir(parents=True, exist_ok=True)
-    filename = path / ("inflation-before-" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8] + ".json")
-    data = {"schema_version": 2, "table": TABLE, "columns": columns, "rows": rows,
-            "id_recorder": recorder, "id_allocation_state": allocation_state,
-            "id_recovery_ranges": ranges, "source_csv_sha256": source_hash}
+    filename = path / (
+        "inflation-before-"
+        + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + "-"
+        + uuid.uuid4().hex[:8]
+        + ".json"
+    )
+    data = {
+        "schema_version": 2,
+        "table": TABLE,
+        "columns": columns,
+        "rows": rows,
+        "id_recorder": recorder,
+        "id_allocation_state": allocation_state,
+        "id_recovery_ranges": ranges,
+        "source_csv_sha256": source_hash,
+    }
     serialized = json.dumps(data, indent=2, default=str)
     descriptor = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -199,16 +260,22 @@ def changes(rows, spans):
             inserted.append(dict(span))
         else:
             keep_ids.add(old["ID"])
-            if (old["DATE"] != span["DATE"] or old.get("OBSERVED_THROUGH") != span["OBSERVED_THROUGH"]
-                    or exact_rate(old["AIR_IN_VARIOUS_CURRENCIES"]) != span["AIR_IN_VARIOUS_CURRENCIES"]):
+            if (
+                old["DATE"] != span["DATE"]
+                or old.get("OBSERVED_THROUGH") != span["OBSERVED_THROUGH"]
+                or exact_rate(old["AIR_IN_VARIOUS_CURRENCIES"]) != span["AIR_IN_VARIOUS_CURRENCIES"]
+            ):
                 retained.append({**span, "ID": old["ID"], "GENERATION": old["GENERATION"]})
     removed = [row for row in rows if row["ID"] not in keep_ids]
     return removed, retained, inserted
 
 
 def references(cursor):
-    cursor.execute("SELECT TABLE_NAME,COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE "
-                   "WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME=%s AND REFERENCED_COLUMN_NAME='ID'", (TABLE,))
+    cursor.execute(
+        "SELECT TABLE_NAME,COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE "
+        "WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME=%s AND REFERENCED_COLUMN_NAME='ID'",
+        (TABLE,),
+    )
     result = []
     for row in cursor.fetchall():
         table, column = row["TABLE_NAME"], row["COLUMN_NAME"]
@@ -230,16 +297,25 @@ def unavailable(cursor, identifier, links):
 
 
 def remember_high_water(cursor, identifier):
-    cursor.execute("UPDATE ID_ALLOCATION_STATE SET HIGH_WATER=GREATEST(HIGH_WATER,%s) WHERE TABLE_NAME=%s", (identifier, TABLE))
+    cursor.execute(
+        "UPDATE ID_ALLOCATION_STATE SET HIGH_WATER=GREATEST(HIGH_WATER,%s) WHERE TABLE_NAME=%s",
+        (identifier, TABLE),
+    )
 
 
 def recycle_id(cursor, identifier, links):
     if not 0 < identifier <= MAX_ID or unavailable(cursor, identifier, links):
         raise ValueError("A live or referenced inflation ID cannot be recycled")
     remember_high_water(cursor, identifier)
-    cursor.execute("SELECT FIRST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s AND FIRST_ID<=%s AND LAST_ID>=%s", (TABLE, identifier, identifier))
+    cursor.execute(
+        "SELECT FIRST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s AND FIRST_ID<=%s AND LAST_ID>=%s",
+        (TABLE, identifier, identifier),
+    )
     if not cursor.fetchone():
-        cursor.execute(f"INSERT INTO {RECORDER}(TABLE_ID) VALUES (%s) ON DUPLICATE KEY UPDATE TABLE_ID=TABLE_ID", (identifier,))
+        cursor.execute(
+            f"INSERT INTO {RECORDER}(TABLE_ID) VALUES (%s) ON DUPLICATE KEY UPDATE TABLE_ID=TABLE_ID",
+            (identifier,),
+        )
 
 
 def claim_id(cursor, links):
@@ -247,7 +323,10 @@ def claim_id(cursor, links):
     while True:
         cursor.execute(f"SELECT MIN(TABLE_ID) AS ID FROM {RECORDER} WHERE TABLE_ID>0")
         point = cursor.fetchone()["ID"]
-        cursor.execute("SELECT FIRST_ID,LAST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s ORDER BY FIRST_ID LIMIT 1", (TABLE,))
+        cursor.execute(
+            "SELECT FIRST_ID,LAST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s ORDER BY FIRST_ID LIMIT 1",
+            (TABLE,),
+        )
         interval = cursor.fetchone()
         if point is None and interval is None:
             break
@@ -258,9 +337,14 @@ def claim_id(cursor, links):
         cursor.execute(f"DELETE FROM {RECORDER} WHERE TABLE_ID=%s", (identifier,))
         if first == identifier:
             if first == interval["LAST_ID"]:
-                cursor.execute("DELETE FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s AND FIRST_ID=%s", (TABLE, first))
+                cursor.execute(
+                    "DELETE FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s AND FIRST_ID=%s", (TABLE, first)
+                )
             else:
-                cursor.execute("UPDATE ID_RECOVERY_RANGES SET FIRST_ID=%s WHERE TABLE_NAME=%s AND FIRST_ID=%s", (first + 1, TABLE, first))
+                cursor.execute(
+                    "UPDATE ID_RECOVERY_RANGES SET FIRST_ID=%s WHERE TABLE_NAME=%s AND FIRST_ID=%s",
+                    (first + 1, TABLE, first),
+                )
         if not unavailable(cursor, identifier, links):
             remember_high_water(cursor, identifier)
             return identifier
@@ -291,14 +375,32 @@ def apply(cursor, rows, spans, links):
             raise ValueError("Inflation row changed during import")
         recycle_id(cursor, row["ID"], links)
     for row in updated:
-        cursor.execute(f"UPDATE {TABLE} SET AIR_IN_VARIOUS_CURRENCIES=%s,VARIOUS_CURRENCIES=%s,DATE=%s,OBSERVED_THROUGH=%s WHERE ID=%s AND GENERATION=%s",
-                       (row["AIR_IN_VARIOUS_CURRENCIES"], row["VARIOUS_CURRENCIES"], row["DATE"], row["OBSERVED_THROUGH"], row["ID"], row["GENERATION"]))
+        cursor.execute(
+            f"UPDATE {TABLE} SET AIR_IN_VARIOUS_CURRENCIES=%s,VARIOUS_CURRENCIES=%s,DATE=%s,OBSERVED_THROUGH=%s WHERE ID=%s AND GENERATION=%s",
+            (
+                row["AIR_IN_VARIOUS_CURRENCIES"],
+                row["VARIOUS_CURRENCIES"],
+                row["DATE"],
+                row["OBSERVED_THROUGH"],
+                row["ID"],
+                row["GENERATION"],
+            ),
+        )
         if cursor.rowcount != 1:
             raise ValueError("Inflation row changed during import")
     for row in inserted:
         identifier = claim_id(cursor, links)
-        cursor.execute(f"INSERT INTO {TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,GENERATION) VALUES (%s,%s,%s,%s,%s,%s)",
-                       (identifier, row["AIR_IN_VARIOUS_CURRENCIES"], row["VARIOUS_CURRENCIES"], row["DATE"], row["OBSERVED_THROUGH"], str(uuid.uuid4())))
+        cursor.execute(
+            f"INSERT INTO {TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,GENERATION) VALUES (%s,%s,%s,%s,%s,%s)",
+            (
+                identifier,
+                row["AIR_IN_VARIOUS_CURRENCIES"],
+                row["VARIOUS_CURRENCIES"],
+                row["DATE"],
+                row["OBSERVED_THROUGH"],
+                str(uuid.uuid4()),
+            ),
+        )
         if cursor.rowcount != 1:
             raise ValueError("New inflation row was not inserted")
     return True
@@ -306,8 +408,10 @@ def apply(cursor, rows, spans, links):
 
 def lock_revision(cursor):
     """In atomic deployments acquire the same guard as a normal financial mutation."""
-    cursor.execute("SELECT COUNT(*) AS N FROM information_schema.TABLES "
-                   "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CLUSTER_ATOMIC_GUARD'")
+    cursor.execute(
+        "SELECT COUNT(*) AS N FROM information_schema.TABLES "
+        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='CLUSTER_ATOMIC_GUARD'"
+    )
     if not cursor.fetchone()["N"]:
         return None  # Standalone database with no clustered snapshot tokens.
     cursor.execute("SELECT VERSION, DATA_REVISION FROM CLUSTER_ATOMIC_GUARD WHERE ID=1 FOR UPDATE")
@@ -320,13 +424,18 @@ def lock_revision(cursor):
 def advance_revision(cursor, guard):
     if guard is None:
         return
-    cursor.execute("UPDATE CLUSTER_ATOMIC_GUARD SET VERSION=VERSION+1, DATA_REVISION=DATA_REVISION+1 "
-                   "WHERE ID=1 AND VERSION=%s AND DATA_REVISION=%s", (guard["VERSION"], guard["DATA_REVISION"]))
+    cursor.execute(
+        "UPDATE CLUSTER_ATOMIC_GUARD SET VERSION=VERSION+1, DATA_REVISION=DATA_REVISION+1 "
+        "WHERE ID=1 AND VERSION=%s AND DATA_REVISION=%s",
+        (guard["VERSION"], guard["DATA_REVISION"]),
+    )
     if cursor.rowcount != 1:
         raise ValueError("Atomic revision conflict")
 
 
-def import_observations(connection, source, source_hash, apply_changes=False, backup_dir=None, maintenance=False):
+def import_observations(
+    connection, source, source_hash, apply_changes=False, backup_dir=None, maintenance=False
+):
     """Own the complete transaction; a failed backup, mutation or verification rolls everything back."""
     if apply_changes and (not maintenance or backup_dir is None):
         raise ValueError("Apply requires maintenance mode and a private backup directory")
@@ -337,13 +446,18 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
             columns, has_unique = schema(cursor)
             if apply_changes:
                 if not {"OBSERVED_THROUGH", "GENERATION"}.issubset(columns) or not has_unique:
-                    raise ValueError("Run the updated schema migration and SetIds before applying inflation data")
+                    raise ValueError(
+                        "Run the updated schema migration and SetIds before applying inflation data"
+                    )
                 guard = lock_revision(cursor)
                 # After the guard, lock the series and its allocator in application order.
                 cursor.execute("SELECT ID FROM INFLATION_SERIES_LOCK WHERE ID=1 FOR UPDATE")
                 if not cursor.fetchone():
                     raise ValueError("Inflation lock marker is unavailable")
-                cursor.execute("SELECT TABLE_NAME,HIGH_WATER FROM ID_ALLOCATION_STATE WHERE TABLE_NAME=%s FOR UPDATE", (TABLE,))
+                cursor.execute(
+                    "SELECT TABLE_NAME,HIGH_WATER FROM ID_ALLOCATION_STATE WHERE TABLE_NAME=%s FOR UPDATE",
+                    (TABLE,),
+                )
                 allocation_state = cursor.fetchone()
                 if allocation_state is None or not 0 <= allocation_state["HIGH_WATER"] <= MAX_ID:
                     raise ValueError("Inflation allocation migration is required")
@@ -351,18 +465,29 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
                 recorder = list(cursor.fetchall())
                 if any(row["TABLE_ID"] <= 0 for row in recorder):
                     raise ValueError("Run SetIds to migrate legacy counters before applying inflation data")
-                cursor.execute("SELECT TABLE_NAME,FIRST_ID,LAST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s ORDER BY FIRST_ID", (TABLE,))
+                cursor.execute(
+                    "SELECT TABLE_NAME,FIRST_ID,LAST_ID FROM ID_RECOVERY_RANGES WHERE TABLE_NAME=%s ORDER BY FIRST_ID",
+                    (TABLE,),
+                )
                 ranges = list(cursor.fetchall())
             rows = read_rows(cursor, columns, locking=apply_changes)
             spans, report = plan(rows, source)
-            report.update({"mode": "apply" if apply_changes else "dry-run", "source_csv_sha256": source_hash,
-                           "schema_migration_required": not {"OBSERVED_THROUGH", "GENERATION"}.issubset(columns) or not has_unique})
+            report.update(
+                {
+                    "mode": "apply" if apply_changes else "dry-run",
+                    "source_csv_sha256": source_hash,
+                    "schema_migration_required": not {"OBSERVED_THROUGH", "GENERATION"}.issubset(columns)
+                    or not has_unique,
+                }
+            )
             if not apply_changes:
                 connection.rollback()
                 return report, {"status": "dry-run"}
             # Back up the locked state, including generations and all allocator metadata, before any DML.
             changes(rows, spans)
-            backup_file = backup(Path(backup_dir), rows, recorder, allocation_state, ranges, source_hash, columns)
+            backup_file = backup(
+                Path(backup_dir), rows, recorder, allocation_state, ranges, source_hash, columns
+            )
             changed = apply(cursor, rows, spans, references(cursor))
             verified = read_rows(cursor, columns)
             if expand_existing(verified) != {**expand_existing(rows, source), **source}:
@@ -372,14 +497,22 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
             cursor.execute(f"SELECT A.ID FROM {TABLE} A JOIN {RECORDER} R ON R.TABLE_ID=A.ID LIMIT 1")
             if cursor.fetchone():
                 raise ValueError("An occupied inflation ID is incorrectly marked reusable")
-            cursor.execute(f"SELECT A.ID FROM {TABLE} A JOIN ID_RECOVERY_RANGES R ON R.TABLE_NAME=%s AND A.ID BETWEEN R.FIRST_ID AND R.LAST_ID LIMIT 1", (TABLE,))
+            cursor.execute(
+                f"SELECT A.ID FROM {TABLE} A JOIN ID_RECOVERY_RANGES R ON R.TABLE_NAME=%s AND A.ID BETWEEN R.FIRST_ID AND R.LAST_ID LIMIT 1",
+                (TABLE,),
+            )
             if cursor.fetchone():
                 raise ValueError("An occupied inflation ID remains in a recovery interval")
             if changed:
                 advance_revision(cursor, guard)
             connection.commit()
-            return report, {"status": "committed" if changed else "unchanged", "rows": len(verified), "backup": str(backup_file),
-                            "conflicts_applied": len(report["conflicts"]), "existing_conflicts_resolved": len(report["existing_conflicts_resolved_by_source"])}
+            return report, {
+                "status": "committed" if changed else "unchanged",
+                "rows": len(verified),
+                "backup": str(backup_file),
+                "conflicts_applied": len(report["conflicts"]),
+                "existing_conflicts_resolved": len(report["existing_conflicts_resolved_by_source"]),
+            }
     except Exception:
         connection.rollback()
         raise
@@ -387,29 +520,60 @@ def import_observations(connection, source, source_hash, apply_changes=False, ba
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--csv", type=Path, default=Path(__file__).parent / "data" / "inflation_monthly_raw.csv")
-    parser.add_argument("--apply", action="store_true", help="Back up and apply inflation changes in one transaction; requires the updated schema")
-    parser.add_argument("--maintenance", action="store_true", help="Confirm incompatible old writers are stopped and the updated schema/SetIds have run")
+    parser.add_argument(
+        "--csv", type=Path, default=Path(__file__).parent / "data" / "inflation_monthly_raw.csv"
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Back up and apply inflation changes in one transaction; requires the updated schema",
+    )
+    parser.add_argument(
+        "--maintenance",
+        action="store_true",
+        help="Confirm incompatible old writers are stopped and the updated schema/SetIds have run",
+    )
     parser.add_argument("--backup-dir", type=Path, default=Path.cwd() / "inflation-backups")
     parser.add_argument("--db-user", default=os.environ.get("SUMBRIM_DB_USER", "root"))
     parser.add_argument("--database", help="Database name; otherwise use SUMBRIM_DB_URL or sumbrim")
     parser.add_argument("--socket", help="Connect using this local MySQL Unix socket")
-    parser.add_argument("--prompt-password", action="store_true", help="Prompt securely even if an environment password is set")
+    parser.add_argument(
+        "--prompt-password",
+        action="store_true",
+        help="Prompt securely even if an environment password is set",
+    )
     args = parser.parse_args()
     source = load_csv(args.csv)
     source_hash = hashlib.sha256(args.csv.read_bytes()).hexdigest()
     import pymysql
-    url = urlparse(os.environ.get("SUMBRIM_DB_URL", "jdbc:mysql://localhost:3306/sumbrim").removeprefix("jdbc:"))
+
+    url = urlparse(
+        os.environ.get("SUMBRIM_DB_URL", "jdbc:mysql://localhost:3306/sumbrim").removeprefix("jdbc:")
+    )
     if url.scheme != "mysql" or url.username or url.password or not args.db_user:
         raise ValueError("Provide a MySQL URL without credentials and a maintenance database user")
-    password = None if args.prompt_password else os.environ.get("SUMBRIM_MIGRATION_PASSWORD", os.environ.get("SUMBRIM_DB_PASSWORD"))
+    password = (
+        None
+        if args.prompt_password
+        else os.environ.get("SUMBRIM_MIGRATION_PASSWORD", os.environ.get("SUMBRIM_DB_PASSWORD"))
+    )
     if password is None:
         password = getpass.getpass("Database password: ")
-    connection = pymysql.connect(host=url.hostname or "localhost", port=url.port or 3306, database=args.database or url.path.lstrip("/") or "sumbrim",
-                                 unix_socket=args.socket, user=args.db_user, password=password,
-                                 charset="utf8mb4", autocommit=False, cursorclass=pymysql.cursors.DictCursor)
+    connection = pymysql.connect(
+        host=url.hostname or "localhost",
+        port=url.port or 3306,
+        database=args.database or url.path.lstrip("/") or "sumbrim",
+        unix_socket=args.socket,
+        user=args.db_user,
+        password=password,
+        charset="utf8mb4",
+        autocommit=False,
+        cursorclass=pymysql.cursors.DictCursor,
+    )
     try:
-        report, result = import_observations(connection, source, source_hash, args.apply, args.backup_dir, args.maintenance)
+        report, result = import_observations(
+            connection, source, source_hash, args.apply, args.backup_dir, args.maintenance
+        )
         print(json.dumps(report, indent=2))
         print(json.dumps(result, indent=2))
     finally:

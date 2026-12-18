@@ -11,9 +11,15 @@ import jakarta.servlet.http.HttpServletResponse;
 public class DeleteUser extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
-        ApiSupport.serve(request, response, true, (user, input) -> {
-            Controller.DeletionResults.prepare(request,user);
-            return ApiSupport.result(Model.Controller.RegisterAndLogin.DeleteUser.deleteUser(user));
-        },(user,result)->Controller.DeletionResults.finish(request,user,result));
+        ApiSupport.serve(
+                request,
+                response,
+                true,
+                (user, input) -> {
+                    Controller.DeletionResults.prepare(request, user);
+                    return ApiSupport.result(
+                            Model.Controller.RegisterAndLogin.DeleteUser.deleteUser(user));
+                },
+                (user, result) -> Controller.DeletionResults.finish(request, user, result));
     }
 }

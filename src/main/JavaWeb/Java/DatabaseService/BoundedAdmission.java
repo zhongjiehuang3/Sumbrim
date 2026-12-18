@@ -7,18 +7,30 @@ import java.util.concurrent.locks.ReentrantLock;
 final class BoundedAdmission {
     static final long WAIT_MILLIS = 500; // Provisional bounded queue budget, not a latency SLA.
     private final ReentrantLock lock = new ReentrantLock(true);
+
     static final class Entry implements AutoCloseable {
         private final ReentrantLock lock;
-        private Entry(ReentrantLock lock) { this.lock = lock; }
-        @Override public void close() { lock.unlock(); }
-    }
-    /** Atomic fair, nonwaiting choice; never inspect availability then acquire. */
-    Entry tryImmediate() {
-        try { return lock.tryLock(0, TimeUnit.MILLISECONDS) ? new Entry(lock) : null; }
-        catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt(); throw new FinanceCluster.Busy();
+
+        private Entry(ReentrantLock lock) {
+            this.lock = lock;
+        }
+
+        @Override
+        public void close() {
+            lock.unlock();
         }
     }
+
+    /** Atomic fair, nonwaiting choice; never inspect availability then acquire. */
+    Entry tryImmediate() {
+        try {
+            return lock.tryLock(0, TimeUnit.MILLISECONDS) ? new Entry(lock) : null;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new FinanceCluster.Busy();
+        }
+    }
+
     Entry enter() {
         try {
             if (!lock.tryLock(WAIT_MILLIS, TimeUnit.MILLISECONDS)) throw new FinanceCluster.Busy();
@@ -28,5 +40,9 @@ final class BoundedAdmission {
             throw new FinanceCluster.Busy();
         }
     }
-    Entry internal() { lock.lock(); return new Entry(lock); }
+
+    Entry internal() {
+        lock.lock();
+        return new Entry(lock);
+    }
 }

@@ -14,12 +14,17 @@ import java.util.TreeMap;
 
 final class PerformanceReturns {
     private static final MathContext PRECISION = MathContext.DECIMAL128;
+
     private record Term(double time, double logAmount, int sign) {}
 
     private PerformanceReturns() {}
 
-    static JSONObject moneyWeighted(LocalDate start, LocalDate end, BigDecimal opening, BigDecimal closing,
-                                    Map<LocalDate, BigDecimal> flows) {
+    static JSONObject moneyWeighted(
+            LocalDate start,
+            LocalDate end,
+            BigDecimal opening,
+            BigDecimal closing,
+            Map<LocalDate, BigDecimal> flows) {
         if (opening.signum() < 0 || closing.signum() < 0) return status("INVALID_CAPITAL");
         // Investor perspective: contributions are negative and distributions are positive.
         var cash = new TreeMap<LocalDate, BigDecimal>();
@@ -36,8 +41,11 @@ final class PerformanceReturns {
             if (sign == 0) continue;
             if (previous != 0 && sign != previous) changes++;
             previous = sign;
-            terms.add(new Term(ChronoUnit.DAYS.between(start, entry.getKey()) / days,
-                    Math.log(amount.abs().doubleValue()), sign));
+            terms.add(
+                    new Term(
+                            ChronoUnit.DAYS.between(start, entry.getKey()) / days,
+                            Math.log(amount.abs().doubleValue()),
+                            sign));
         }
         if (changes == 0) return status("NO_IRR");
         // One sign transition guarantees a unique root; more transitions need
@@ -61,7 +69,8 @@ final class PerformanceReturns {
 
     private static double npv(ArrayList<Term> terms, double logGrowth) {
         double maximum = Double.NEGATIVE_INFINITY;
-        for (Term term : terms) maximum = Math.max(maximum, term.logAmount() - term.time() * logGrowth);
+        for (Term term : terms)
+            maximum = Math.max(maximum, term.logAmount() - term.time() * logGrowth);
         double total = 0;
         for (Term term : terms) {
             total += term.sign() * Math.exp(term.logAmount() - term.time() * logGrowth - maximum);
@@ -69,8 +78,12 @@ final class PerformanceReturns {
         return total;
     }
 
-    static JSONObject timeWeighted(LocalDate end, BigDecimal opening, BigDecimal closing,
-                                   NavigableMap<LocalDate, BigDecimal> flows, Map<LocalDate, BigDecimal> beforeFlow) {
+    static JSONObject timeWeighted(
+            LocalDate end,
+            BigDecimal opening,
+            BigDecimal closing,
+            NavigableMap<LocalDate, BigDecimal> flows,
+            Map<LocalDate, BigDecimal> beforeFlow) {
         BigDecimal previous = opening;
         BigDecimal growth = BigDecimal.ONE;
         for (var entry : flows.headMap(end, false).entrySet()) {
@@ -84,7 +97,9 @@ final class PerformanceReturns {
         BigDecimal terminal = closing.subtract(flows.getOrDefault(end, BigDecimal.ZERO));
         if (previous.signum() <= 0 || terminal.signum() < 0 || closing.signum() < 0)
             return status("INVALID_CAPITAL");
-        return available(growth.multiply(terminal.divide(previous, PRECISION), PRECISION).subtract(BigDecimal.ONE));
+        return available(
+                growth.multiply(terminal.divide(previous, PRECISION), PRECISION)
+                        .subtract(BigDecimal.ONE));
     }
 
     static JSONObject status(String status) {
@@ -92,7 +107,11 @@ final class PerformanceReturns {
     }
 
     private static JSONObject available(BigDecimal fraction) {
-        return status("AVAILABLE").put("percent", fraction.movePointRight(2)
-                .setScale(4, RoundingMode.HALF_UP).toPlainString());
+        return status("AVAILABLE")
+                .put(
+                        "percent",
+                        fraction.movePointRight(2)
+                                .setScale(4, RoundingMode.HALF_UP)
+                                .toPlainString());
     }
 }

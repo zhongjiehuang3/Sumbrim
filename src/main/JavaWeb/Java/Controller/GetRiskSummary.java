@@ -12,6 +12,7 @@ public class GetRiskSummary extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response) {
         ApiSupport.serve(request, response, false, Model.Controller.ReadData::riskSummary);
     }
+
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         doGet(request, response);

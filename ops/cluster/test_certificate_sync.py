@@ -3,14 +3,19 @@ import json
 from pathlib import Path
 import unittest
 
-spec = importlib.util.spec_from_file_location("certificate_sync", Path(__file__).with_name("certificate_sync.py"))
+spec = importlib.util.spec_from_file_location(
+    "certificate_sync", Path(__file__).with_name("certificate_sync.py")
+)
 certificates = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(certificates)
 
 
 class CertificateEnvelopeTest(unittest.TestCase):
     def bundle(self):
-        return {domain: {"fullchain": "public-certificate", "privkey": "private-key"} for domain in certificates.DOMAINS}
+        return {
+            domain: {"fullchain": "public-certificate", "privkey": "private-key"}
+            for domain in certificates.DOMAINS
+        }
 
     def test_transport_rejects_path_and_domain_injection(self):
         bundle = self.bundle()

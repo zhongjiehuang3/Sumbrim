@@ -64,7 +64,6 @@ def money_text(minor: int) -> str:
     return ("-" if minor < 0 else "") + digits[:-2] + "." + digits[-2:]
 
 
-
 class HttpRequestError(ImportErrorWithMessage):
     def __init__(self, code: int, path: str, body: str = "", location: str = "") -> None:
         self.code = code
@@ -72,10 +71,7 @@ class HttpRequestError(ImportErrorWithMessage):
         self.body = body
         self.location = location
         if code in (301, 302, 303, 307, 308):
-            message = (
-                "服务器发生重定向，登录 Session 可能已经失效。"
-                f" Location={location!r}"
-            )
+            message = f"服务器发生重定向，登录 Session 可能已经失效。 Location={location!r}"
         else:
             message = f"HTTP {code}：{body[:500]}"
         super().__init__(message)
@@ -107,7 +103,13 @@ class Transaction:
 
 
 def load_embedded_transactions() -> list[Transaction]:
-    global EXPECTED_STATEMENTS, EXPECTED_RECORDS, EXPECTED_INCOME, EXPECTED_EXPENSE, EXPECTED_INCOME_TOTAL, EXPECTED_EXPENSE_TOTAL
+    global \
+        EXPECTED_STATEMENTS, \
+        EXPECTED_RECORDS, \
+        EXPECTED_INCOME, \
+        EXPECTED_EXPENSE, \
+        EXPECTED_INCOME_TOTAL, \
+        EXPECTED_EXPENSE_TOTAL
     try:
         raw = Path(__file__).with_name("private_data.json").read_bytes()
         if hashlib.sha256(raw).hexdigest() != EXPECTED_DATA_SHA256:
@@ -116,11 +118,17 @@ def load_embedded_transactions() -> list[Transaction]:
         EXPECTED_RECORDS = len(items)
         EXPECTED_INCOME = sum(item["type"] == "income" for item in items)
         EXPECTED_EXPENSE = sum(item["type"] == "expense" for item in items)
-        EXPECTED_INCOME_TOTAL = money_text(sum(money_minor(item["amount"]) for item in items if item["type"] == "income"))
-        EXPECTED_EXPENSE_TOTAL = money_text(sum(money_minor(item["amount"]) for item in items if item["type"] == "expense"))
+        EXPECTED_INCOME_TOTAL = money_text(
+            sum(money_minor(item["amount"]) for item in items if item["type"] == "income")
+        )
+        EXPECTED_EXPENSE_TOTAL = money_text(
+            sum(money_minor(item["amount"]) for item in items if item["type"] == "expense")
+        )
         EXPECTED_STATEMENTS = len({item["statement_file"] for item in items})
     except FileNotFoundError as exc:
-        raise ImportErrorWithMessage("缺少本地私有数据 private_data.json；请使用自己的导出数据，公开仓库不包含银行明细。") from exc
+        raise ImportErrorWithMessage(
+            "缺少本地私有数据 private_data.json；请使用自己的导出数据，公开仓库不包含银行明细。"
+        ) from exc
     except ImportErrorWithMessage:
         raise
     except Exception as exc:
@@ -202,9 +210,7 @@ class FinanceHttpClient:
             raise ImportErrorWithMessage(f"无法连接服务器：{exc.reason}") from exc
 
     def login(self, endpoint: str, email: str, password: str) -> None:
-        status, body, _headers = self._request(
-            endpoint, form={"emailAddress": email, "password": password}
-        )
+        status, body, _headers = self._request(endpoint, form={"emailAddress": email, "password": password})
         if status != 200:
             raise ImportErrorWithMessage(f"登录接口返回 HTTP {status}")
         try:
@@ -222,7 +228,11 @@ class FinanceHttpClient:
             status, body, _headers = self._request("/getUserProfile")
             profile = self._successful_json(status, body, "Identity")
             generation = profile.get("userGeneration")
-            if profile.get("id") != EXPECTED_USER_ID or not isinstance(generation, str) or len(generation) != 36:
+            if (
+                profile.get("id") != EXPECTED_USER_ID
+                or not isinstance(generation, str)
+                or len(generation) != 36
+            ):
                 raise ImportErrorWithMessage("The authenticated owner does not match this import.")
             self.user_generation = generation
         form = transaction.form_data()
@@ -234,19 +244,29 @@ class FinanceHttpClient:
         if platform not in self._account_generations:
             page, matches = 1, []
             while True:
-                status, body, _headers = self._request("/getPlatforms", json_data={"page": page, "pageSize": 100, "q": platform})
+                status, body, _headers = self._request(
+                    "/getPlatforms", json_data={"page": page, "pageSize": 100, "q": platform}
+                )
                 result = self._successful_json(status, body, "Account identity")
                 items = result.get("items")
                 if not isinstance(items, list) or len(items) > 100 or type(result.get("hasNext")) is not bool:
                     raise ImportErrorWithMessage("Invalid account pagination.")
-                matches.extend(item for item in items if isinstance(item, dict) and item.get("name") == platform)
+                matches.extend(
+                    item for item in items if isinstance(item, dict) and item.get("name") == platform
+                )
                 if not result["hasNext"]:
                     break
                 if not items:
                     raise ImportErrorWithMessage("Incomplete account pagination.")
                 page += 1
-            if len(matches) != 1 or not isinstance(matches[0].get("generation"), str) or len(matches[0]["generation"]) != 36:
-                raise ImportErrorWithMessage("The import account is missing, ambiguous, or has no generation.")
+            if (
+                len(matches) != 1
+                or not isinstance(matches[0].get("generation"), str)
+                or len(matches[0]["generation"]) != 36
+            ):
+                raise ImportErrorWithMessage(
+                    "The import account is missing, ambiguous, or has no generation."
+                )
             self._account_generations[platform] = matches[0]["generation"]
         form["platformGeneration"] = self._account_generations[platform]
         return form
@@ -280,18 +300,28 @@ class FinanceHttpClient:
             status, body, _headers = self._request(
                 "/getIncomeAndExpenditureData",
                 json_data={
-                    "filterType": [], "filterPlatform": [], "filterMonth": [],
-                    "filterDateOfMonth": [], "filterYear": [],
-                    "page": page, "pageSize": 100, "section": "all",
+                    "filterType": [],
+                    "filterPlatform": [],
+                    "filterMonth": [],
+                    "filterDateOfMonth": [],
+                    "filterYear": [],
+                    "page": page,
+                    "pageSize": 100,
+                    "section": "all",
                 },
             )
             result = self._successful_json(status, body, "查询")
             items, total = result.get("items"), result.get("total")
             has_next = result.get("hasNext")
-            if (not isinstance(items, list) or len(items) > 100
-                    or not all(isinstance(item, dict) for item in items)
-                    or type(total) is not int or total < 0
-                    or type(has_next) is not bool or result.get("page", page) != page):
+            if (
+                not isinstance(items, list)
+                or len(items) > 100
+                or not all(isinstance(item, dict) for item in items)
+                or type(total) is not int
+                or total < 0
+                or type(has_next) is not bool
+                or result.get("page", page) != page
+            ):
                 raise ImportErrorWithMessage("查询接口返回的分页信息无效")
             if expected_total is None:
                 expected_total = total
@@ -337,14 +367,14 @@ def save_checkpoint(path: Path, completed: set[str]) -> None:
 def prompt_password() -> str:
     """Require a terminal that supports hidden credential entry."""
     if not sys.stdin.isatty():
-        raise ImportErrorWithMessage("Run in a terminal for hidden password entry, or provide a valid session.")
+        raise ImportErrorWithMessage(
+            "Run in a terminal for hidden password entry, or provide a valid session."
+        )
     return getpass.getpass("请输入登录密码：")
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="导入 55 份 HSBC UK Bank statement 中的全部 income/expense"
-    )
+    parser = argparse.ArgumentParser(description="导入 55 份 HSBC UK Bank statement 中的全部 income/expense")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="Web 应用根地址")
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="新增交易 Servlet 路径")
     parser.add_argument("--email", default=os.getenv("FINANCE_EMAIL"))
@@ -357,7 +387,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--delay", type=float, default=0.05, help="每条请求后的间隔秒数")
     parser.add_argument("--timeout", type=float, default=30.0, help="单次 HTTP 超时秒数")
     parser.add_argument(
-        "--retries", type=int, choices=(1,), default=1,
+        "--retries",
+        type=int,
+        choices=(1,),
+        default=1,
         help="仅允许 1；金融写入不自动重试，失败后须先核对服务器记录",
     )
     parser.add_argument("--limit", type=int, help="本次最多导入 N 条待处理记录")
@@ -366,7 +399,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true", help="只预览，不发送请求")
     parser.add_argument("--yes", action="store_true", help="跳过开始前确认")
     parser.add_argument(
-        "--verify-count", action="store_true",
+        "--verify-count",
+        action="store_true",
         help="导入前后查询服务器记录总数，检查数量增量",
     )
     return parser
@@ -384,30 +418,18 @@ def main() -> int:
     completed = load_checkpoint(checkpoint_path, args.restart)
     pending = [tx for tx in transactions if tx.source_id not in completed]
     if args.limit is not None:
-        pending = pending[:max(0, args.limit)]
+        pending = pending[: max(0, args.limit)]
 
     print(f"已读取本地私有文件中的 {EXPECTED_STATEMENTS} 份 HSBC UK Bank statement 数据。")
-    print(
-        f"共 {len(transactions)} 条：income {EXPECTED_INCOME} 条，"
-        f"expense {EXPECTED_EXPENSE} 条。"
-    )
-    print(
-        f"金额汇总：Paid in £{EXPECTED_INCOME_TOTAL}；"
-        f"Paid out £{EXPECTED_EXPENSE_TOTAL}。"
-    )
+    print(f"共 {len(transactions)} 条：income {EXPECTED_INCOME} 条，expense {EXPECTED_EXPENSE} 条。")
+    print(f"金额汇总：Paid in £{EXPECTED_INCOME_TOTAL}；Paid out £{EXPECTED_EXPENSE_TOTAL}。")
     print(f"日期范围：{transactions[0].date} 至 {transactions[-1].date}。")
     print(f"固定 platform：{DEFAULT_PLATFORM}")
-    print(
-        f"目标用户：User ID={EXPECTED_USER_ID}（由登录 Session 决定，"
-        "不会发送 userID 表单字段）"
-    )
+    print(f"目标用户：User ID={EXPECTED_USER_ID}（由登录 Session 决定，不会发送 userID 表单字段）")
     print(f"检查点已完成 {len(completed)} 条；本次待处理 {len(pending)} 条。")
 
     for tx in pending[:10]:
-        print(
-            f"  {tx.source_id} | {tx.date} | {tx.type:7s} | "
-            f"£{tx.amount:>9s} | {tx.name}"
-        )
+        print(f"  {tx.source_id} | {tx.date} | {tx.type:7s} | £{tx.amount:>9s} | {tx.name}")
     if len(pending) > 10:
         print(f"  ……另有 {len(pending) - 10} 条")
 
@@ -429,9 +451,11 @@ def main() -> int:
             raise ImportErrorWithMessage("必须提供 User ID=2 的账号密码或 JSESSIONID")
 
     if not args.yes:
-        answer = input(
-            f"将向 {args.base_url}{args.endpoint} 连续提交 {len(pending)} 条，继续？[y/N] "
-        ).strip().lower()
+        answer = (
+            input(f"将向 {args.base_url}{args.endpoint} 连续提交 {len(pending)} 条，继续？[y/N] ")
+            .strip()
+            .lower()
+        )
         if answer not in ("y", "yes"):
             print("已取消。")
             return 0
@@ -466,10 +490,7 @@ def main() -> int:
         completed.add(tx.source_id)
         save_checkpoint(checkpoint_path, completed)
         succeeded += 1
-        print(
-            f"[{index}/{len(pending)}] {tx.source_id} 已提交："
-            f"{tx.date} {tx.type} £{tx.amount} {tx.name}"
-        )
+        print(f"[{index}/{len(pending)}] {tx.source_id} 已提交：{tx.date} {tx.type} £{tx.amount} {tx.name}")
         if args.delay:
             time.sleep(args.delay)
 
@@ -486,9 +507,7 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-    print(
-        "完成：每条写入均已收到明确成功响应。建议使用 --verify-count 核对服务器记录。"
-    )
+    print("完成：每条写入均已收到明确成功响应。建议使用 --verify-count 核对服务器记录。")
     return 0
 
 

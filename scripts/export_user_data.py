@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """User-bound, read-only API keys and paginated financial-data export (standard library only)."""
+
 from __future__ import annotations
 import argparse
 import datetime as dt
@@ -24,7 +25,9 @@ class NoRedirect(HTTPRedirectHandler):
 class Client:
     def __init__(self, base_url: str, token: str):
         parsed = urlsplit(base_url)
-        if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}):
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
             raise ValueError("Use HTTPS, except for a local development server.")
         if parsed.username or parsed.password or parsed.query or parsed.fragment or not parsed.hostname:
             raise ValueError("The base URL must not contain credentials, a query, or a fragment.")
@@ -36,15 +39,19 @@ class Client:
 
     def get(self, endpoint: str, **parameters):
         suffix = "?" + urlencode(parameters) if parameters else ""
-        request = Request(self.base + "/api/v1/" + endpoint + suffix,
-                          headers={"Authorization": "Bearer " + self.token, "Accept": "application/json"})
+        request = Request(
+            self.base + "/api/v1/" + endpoint + suffix,
+            headers={"Authorization": "Bearer " + self.token, "Accept": "application/json"},
+        )
         try:
             with self.opener.open(request, timeout=30) as response:
                 if "application/json" not in response.headers.get("Content-Type", ""):
                     raise RuntimeError("Expected JSON from the API.")
                 value = json.load(response)
         except HTTPError as error:
-            raise RuntimeError(f"API request failed (HTTP {error.code}); check key, endpoint, and configuration.") from None
+            raise RuntimeError(
+                f"API request failed (HTTP {error.code}); check key, endpoint, and configuration."
+            ) from None
         except URLError:
             raise RuntimeError("The API could not be reached.") from None
         if not isinstance(value, dict) or value.get("status") != "success":
@@ -59,7 +66,12 @@ class Client:
             if snapshot is not None:
                 require_same_snapshot(result, snapshot)
             total, items, has_next = result.get("total"), result.get("items"), result.get("hasNext")
-            if type(total) is not int or total < 0 or not isinstance(items, list) or type(has_next) is not bool:
+            if (
+                type(total) is not int
+                or total < 0
+                or not isinstance(items, list)
+                or type(has_next) is not bool
+            ):
                 raise RuntimeError("Invalid pagination response.")
             if result.get("page") != page or result.get("pageSize") != 100 or len(items) > 100:
                 raise RuntimeError("The API returned an unexpected page.")
@@ -94,8 +106,14 @@ def export(client: Client, output: Path, currency: str, summaries: bool):
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=output.parent,
-                                         prefix=output.name + ".", suffix=".partial", delete=False) as stream:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=output.parent,
+            prefix=output.name + ".",
+            suffix=".partial",
+            delete=False,
+        ) as stream:
             temporary = Path(stream.name)
             stream.write("{\n")
             profile = client.get("profile")
@@ -151,7 +169,11 @@ def main():
     backup.add_argument("base_url", help="For example https://finance.example/Sumbrim")
     backup.add_argument("--output", type=Path, default=Path("user-data.json"))
     backup.add_argument("--currency", choices=("GBP", "CNY"), default="GBP")
-    backup.add_argument("--summaries", action="store_true", help="Also read computed summaries; requires valid FX for mixed currencies")
+    backup.add_argument(
+        "--summaries",
+        action="store_true",
+        help="Also read computed summaries; requires valid FX for mixed currencies",
+    )
     args = parser.parse_args()
     if args.command == "key":
         if args.user_id < 1 or args.user_id > 2147483647:
@@ -162,7 +184,14 @@ def main():
             parser.error("user_generation must be the existing user UUID generation.")
         token = secrets.token_urlsafe(32)
         print("Client API token (keep private): " + token)
-        print("Server SUMBRIM_API_KEYS entry: " + str(args.user_id) + ":" + generation + ":" + hashlib.sha256(token.encode("ascii")).hexdigest())
+        print(
+            "Server SUMBRIM_API_KEYS entry: "
+            + str(args.user_id)
+            + ":"
+            + generation
+            + ":"
+            + hashlib.sha256(token.encode("ascii")).hexdigest()
+        )
         return
     token = os.environ.get("SUMBRIM_API_TOKEN") or getpass.getpass("API token: ")
     try:

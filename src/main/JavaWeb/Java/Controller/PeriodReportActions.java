@@ -9,12 +9,17 @@ import org.json.JSONObject;
 
 @WebServlet({"/getPeriodReportInput", "/deletePeriodReport"})
 public final class PeriodReportActions extends HttpServlet {
-    @Override protected void doPost(HttpServletRequest request, HttpServletResponse response) {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) {
         boolean delete = request.getServletPath().equals("/deletePeriodReport");
-        ApiSupport.serve(request, response, delete,
+        ApiSupport.serve(
+                request,
+                response,
+                delete,
                 (user, input) -> {
                     String id = input.optString("reportId", "");
-                    if (!delete) return new JSONObject().put("input", SavedPeriodReports.input(user, id));
+                    if (!delete)
+                        return new JSONObject().put("input", SavedPeriodReports.input(user, id));
                     SavedPeriodReports.delete(user, id);
                     return new JSONObject();
                 });

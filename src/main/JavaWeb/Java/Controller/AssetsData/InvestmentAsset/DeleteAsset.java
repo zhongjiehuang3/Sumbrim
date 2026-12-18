@@ -10,9 +10,15 @@ import jakarta.servlet.http.HttpServletResponse;
 public class DeleteAsset extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) {
-        ApiSupport.serve(request, response, true, (user, input) -> {
-            return ApiSupport.result(Model.Controller.AssetsData.InvestmentAsset.DeleteAsset.deleteInvestmentAsset(
-                    user.getId(), ApiSupport.positiveInt(input, "id", -1)));
-        });
+        ApiSupport.serve(
+                request,
+                response,
+                true,
+                (user, input) -> {
+                    return ApiSupport.result(
+                            Model.Controller.AssetsData.InvestmentAsset.DeleteAsset
+                                    .deleteInvestmentAsset(
+                                            user.getId(), ApiSupport.positiveInt(input, "id", -1)));
+                });
     }
 }

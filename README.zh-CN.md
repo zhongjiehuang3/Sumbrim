@@ -15,6 +15,17 @@ python3 -m unittest discover -s src/test/python
 
 构建生成 `target/sumbrim.war`，Java 测试报告写入 `target/surefire-reports/`。Java 测试默认使用隔离的 H2 数据。验证 MySQL Connector/J 26.10.0 时，可启动仅监听本地回环地址的临时 MySQL，使用 `IdRecoveryTest`、`CascadeDeletionTest` 和 `RequestIdentityIntegrationTest` 中的测试专用连接属性。可选的 Python 通胀测试使用 `SUMBRIM_INFLATION_TEST_MYSQL_PORT` 和独立的临时数据库。
 
+### 浏览器和脚本测试
+
+使用 Node.js 运行前端测试。安装 Playwright 后，可再用 Chromium 检查界面。浏览器测试使用本地 HTTP 服务、模拟账户和模拟接口。
+
+```sh
+node --test src/test/js/*.test.cjs
+node src/test/js/finance-browser-smoke.cjs
+```
+
+使用系统安装的 Chromium 时，通过 `CHROME_PATH` 指定可执行文件。逻辑库与身份约定见[数据模型说明](docs/sharding-contract.zh-CN.md)。
+
 ## 运行配置
 
 以下配置与源码、部署包分开保存。

@@ -6,8 +6,8 @@ import java.sql.SQLException;
 
 public class ConditionalityCheck extends DatabaseInit {
 
-    private static final java.lang.String checkUserDetails = "SELECT EXISTS(SELECT 1 FROM USERS WHERE EMAIL_ADDRESS " +
-            "= ?) AS VALUE_EXISTS";
+    private static final java.lang.String checkUserDetails =
+            "SELECT EXISTS(SELECT 1 FROM USERS WHERE EMAIL_ADDRESS " + "= ?) AS VALUE_EXISTS";
 
     public static boolean accountAlreadyExist(java.lang.String emailAddress) {
         java.sql.Connection connection = openPrimaryConnection();
@@ -23,17 +23,20 @@ public class ConditionalityCheck extends DatabaseInit {
             if (resultSets[0].next()) {
                 return resultSets[0].getInt("VALUE_EXISTS") == 1;
             } else {
-                System.out.println("执行ResultSet操作时发生错误), (DatabaseService/Model/Controller/RegisterAndLogin/Conditio" +
-                        "nalityCheck.java)");
+                System.out.println(
+                        "执行ResultSet操作时发生错误), (DatabaseService/Model/Controller/RegisterAndLogin/Conditio"
+                                + "nalityCheck.java)");
                 return true;
             }
         } catch (SQLException sqlException) {
-            System.out.println("执行SQL操作时发生错误: " + sqlException.getMessage() + " (DatabaseService/Model/Controller/Re" +
-                    "gisterAndLogin/ConditionalityCheck.java)");
+            System.out.println(
+                    "执行SQL操作时发生错误: "
+                            + sqlException.getMessage()
+                            + " (DatabaseService/Model/Controller/Re"
+                            + "gisterAndLogin/ConditionalityCheck.java)");
             return true;
         } finally {
             releaseResources(connection, preparedStatements, resultSets);
         }
     }
-
 }

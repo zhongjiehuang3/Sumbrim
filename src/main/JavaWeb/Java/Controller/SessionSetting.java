@@ -13,5 +13,4 @@ public class SessionSetting implements HttpSessionListener {
         HttpSession httpSession = httpSessionEvent.getSession();
         httpSession.setMaxInactiveInterval(10 * 60);
     }
-
 }

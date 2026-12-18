@@ -1,4 +1,5 @@
 """Test only isolated amount functions; never import or run the statement importers."""
+
 import ast
 from pathlib import Path
 import re
@@ -19,10 +20,15 @@ class MoneyImporterTests(unittest.TestCase):
                 source = script.read_text(encoding="utf-8")
                 compile(source, str(script), "exec")  # Syntax only: no data is decoded or executed.
                 tree = ast.parse(source)
-                functions = ast.Module(body=[
-                    node for node in tree.body
-                    if isinstance(node, ast.FunctionDef) and node.name in {"money_minor", "money_text", "decimal_text"}
-                ], type_ignores=[])
+                functions = ast.Module(
+                    body=[
+                        node
+                        for node in tree.body
+                        if isinstance(node, ast.FunctionDef)
+                        and node.name in {"money_minor", "money_text", "decimal_text"}
+                    ],
+                    type_ignores=[],
+                )
                 namespace = {"re": re, "Any": object, "ImportErrorWithMessage": ValueError}
                 exec(compile(functions, str(script), "exec"), namespace)
                 parse = namespace["money_minor"]

@@ -7,26 +7,37 @@ import java.time.Year;
 public class CurrentTime {
 
     private static java.lang.String dayOfWeek = null, monthOfYear = null;
+
     public static java.lang.String getDayOfWeek() {
         return dayOfWeek;
     }
+
     public static java.lang.String getMonthOfYear() {
         return monthOfYear;
     }
 
-    private static int dateOfMonth = 0, hourOfDay = 0, minuteOfHour = 0, secondOfMinute = 0, year = 0;
+    private static int dateOfMonth = 0,
+            hourOfDay = 0,
+            minuteOfHour = 0,
+            secondOfMinute = 0,
+            year = 0;
+
     public static int getDateOfMonth() {
         return dateOfMonth;
     }
+
     public static int getHourOfDay() {
         return hourOfDay;
     }
+
     public static int getMinuteOfHour() {
         return minuteOfHour;
     }
+
     public static int getSecondOfMinute() {
         return secondOfMinute;
     }
+
     public static int getYear() {
         return year;
     }
@@ -77,5 +88,4 @@ public class CurrentTime {
         }
         return positionInTheYearToday;
     }
-
 }

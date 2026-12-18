@@ -11,6 +11,7 @@ public class ConditionalityCheck {
         }
         return aExists && fieldValid;
     }
+
     private static boolean isAExists(java.lang.String emailAddress, int lengthOfEmailAddress) {
         boolean isAExist = false;
         int numberOfA = 0;
@@ -22,6 +23,7 @@ public class ConditionalityCheck {
         }
         return isAExist && numberOfA == 1;
     }
+
     private static int getIndexOfA(java.lang.String emailAddress) {
         int index = -1;
         boolean needToContinue = true;
@@ -33,14 +35,17 @@ public class ConditionalityCheck {
         }
         return index + 1;
     }
+
     private static boolean isFieldValid(java.lang.String emailAddress, int index) {
         java.lang.String afterA = emailAddress.substring(index);
-        return afterA.equals("outlook.com") || afterA.equals("gmail.com") || afterA.equals("qq.com") ||
-                afterA.equals("icloud.com");
+        return afterA.equals("outlook.com")
+                || afterA.equals("gmail.com")
+                || afterA.equals("qq.com")
+                || afterA.equals("icloud.com");
     }
 
     static boolean accountAlreadyExist(java.lang.String emailAddress) {
-        return DatabaseService.Model.Controller.RegisterAndLogin.ConditionalityCheck.accountAlreadyExist(emailAddress);
+        return DatabaseService.Model.Controller.RegisterAndLogin.ConditionalityCheck
+                .accountAlreadyExist(emailAddress);
     }
-
 }

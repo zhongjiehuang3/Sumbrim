@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Rebuild the monthly dataset offline and audit the original Trading Economics capture."""
+
 import csv
 import datetime as dt
 import hashlib
@@ -90,7 +91,8 @@ def rates(part, values):
             previous = values.get(month_date(month_index(date) - 12))
             if previous is not None:
                 rates_by_date[date] = ((current - previous) * 100 / previous).quantize(
-                    Decimal("0.1"), rounding=ROUND_HALF_UP)
+                    Decimal("0.1"), rounding=ROUND_HALF_UP
+                )
     elif part["method"] == "yoy":
         rates_by_date = values
     else:
@@ -117,10 +119,27 @@ def main():
             for date, rate in rates(part, values):
                 if previous and date <= previous["date"]:
                     raise ValueError(f"Overlapping releases for {currency} {date}")
-                row = dict(zip(FIELDS, (currency, date, rate, part["source"], part["url"],
-                                        "monthly", part["measure"], CATALOG["asOf"])))
+                row = dict(
+                    zip(
+                        FIELDS,
+                        (
+                            currency,
+                            date,
+                            rate,
+                            part["source"],
+                            part["url"],
+                            "monthly",
+                            part["measure"],
+                            CATALOG["asOf"],
+                        ),
+                    )
+                )
                 rows.append(row)
-                if previous and previous["rate"] == rate and month_index(date) == month_index(previous["date"]) + 1:
+                if (
+                    previous
+                    and previous["rate"] == rate
+                    and month_index(date) == month_index(previous["date"]) + 1
+                ):
                     compact[-1]["observed_through"] = date
                 else:
                     compact.append({**row, "observed_through": date})
@@ -128,8 +147,11 @@ def main():
 
         monthly = {row["date"]: row["rate"] for row in rows}
         first, last = rows[0]["date"], rows[-1]["date"]
-        missing = [month_date(i) for i in range(month_index(first), month_index(last) + 1)
-                   if month_date(i) not in monthly]
+        missing = [
+            month_date(i)
+            for i in range(month_index(first), month_index(last) + 1)
+            if month_date(i) not in monthly
+        ]
         if missing != [k + "-15" for k in CATALOG["gaps"].get(currency, [])]:
             raise ValueError(f"Undocumented gap for {currency}: {missing}")
 
@@ -141,16 +163,29 @@ def main():
                 corrections.append(dict(currency=currency, date=date, previous=old, revised=monthly[date]))
         all_rows.extend(rows)
         changes.extend(compact)
-        coverage.append(dict(currency=currency, reference_month_start=first, reference_month_end=last,
-                             raw_observations=len(rows), change_points=len(compact), missing_reference_months=missing))
+        coverage.append(
+            dict(
+                currency=currency,
+                reference_month_start=first,
+                reference_month_end=last,
+                raw_observations=len(rows),
+                change_points=len(compact),
+                missing_reference_months=missing,
+            )
+        )
 
     if observations:
         raise ValueError(f"Unrecognized series {list(observations)}")
     write_csv("inflation_monthly_raw.csv", all_rows)
     write_csv("inflation_change_points.csv", changes, FIELDS + ["observed_through"])
-    result = dict(accessed_at=CATALOG["asOf"], raw_evidence_sha256=hashlib.sha256(raw_path.read_bytes()).hexdigest(),
-                  total_raw_observations=len(all_rows), total_change_points=len(changes),
-                  currencies=coverage, revisions_from_chart=corrections)
+    result = dict(
+        accessed_at=CATALOG["asOf"],
+        raw_evidence_sha256=hashlib.sha256(raw_path.read_bytes()).hexdigest(),
+        total_raw_observations=len(all_rows),
+        total_change_points=len(changes),
+        currencies=coverage,
+        revisions_from_chart=corrections,
+    )
     (ROOT / "coverage.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"{len(all_rows)} observations, {len(changes)} intervals, {len(corrections)} revisions")
 

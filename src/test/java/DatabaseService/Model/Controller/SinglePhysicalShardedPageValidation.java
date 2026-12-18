@@ -22,23 +22,35 @@ public final class SinglePhysicalShardedPageValidation {
     static final String COLUMNS = "id, generation, label, amount";
     static final String ORDER = "CAST(amount AS DECIMAL(20,4)) ASC, label DESC, id ASC";
     static final String REVERSE_ORDER = "CAST(amount AS DECIMAL(20,4)) DESC, label ASC, id DESC";
-    private record Expected(int id, int node, String label, BigDecimal amount) { }
 
-    private SinglePhysicalShardedPageValidation() { }
+    private record Expected(int id, int node, String label, BigDecimal amount) {}
+
+    private SinglePhysicalShardedPageValidation() {}
 
     static String label(int id) {
         if (id % 11 == 0) return null;
-        return new String[]{"A", "a", "z", "Å", "中文", "quoted'label"}[id % 6];
+        return new String[] {"A", "a", "z", "Å", "中文", "quoted'label"}[id % 6];
     }
 
-    static BigDecimal amount(int id) { return id % 13 == 0 ? null : BigDecimal.valueOf(id % 7); }
+    static BigDecimal amount(int id) {
+        return id % 13 == 0 ? null : BigDecimal.valueOf(id % 7);
+    }
 
     static String constants() {
         StringJoiner rows = new StringJoiner(" UNION ALL ");
         for (int id = 1; id <= ROWS_PER_SCHEMA; id++) {
-            String text = label(id), money = amount(id) == null ? "NULL" : amount(id).toPlainString();
-            rows.add("SELECT " + id + " AS id, '" + new UUID(0, id) + "' AS generation, "
-                    + (text == null ? "NULL" : "'" + text.replace("'", "''") + "'") + " AS label, " + money + " AS amount");
+            String text = label(id),
+                    money = amount(id) == null ? "NULL" : amount(id).toPlainString();
+            rows.add(
+                    "SELECT "
+                            + id
+                            + " AS id, '"
+                            + new UUID(0, id)
+                            + "' AS generation, "
+                            + (text == null ? "NULL" : "'" + text.replace("'", "''") + "'")
+                            + " AS label, "
+                            + money
+                            + " AS amount");
         }
         return " FROM (" + rows + ") SYNTHETIC_PAGING_ROWS WHERE ? = ?";
     }
@@ -46,8 +58,11 @@ public final class SinglePhysicalShardedPageValidation {
     static JSONObject decode(ResultSet rows, int columns) throws SQLException {
         if (columns != 4) throw new SQLException("Unexpected synthetic projection");
         String label = rows.getString("label"), amount = rows.getString("amount");
-        return new JSONObject().put("id", rows.getInt("id")).put("generation", rows.getString("generation"))
-                .put("label", label == null ? JSONObject.NULL : label).put("amount", amount == null ? JSONObject.NULL : amount);
+        return new JSONObject()
+                .put("id", rows.getInt("id"))
+                .put("generation", rows.getString("generation"))
+                .put("label", label == null ? JSONObject.NULL : label)
+                .put("amount", amount == null ? JSONObject.NULL : amount);
     }
 
     /** Use the production two-schema adapter, not a second JDBC connection. */
@@ -55,16 +70,29 @@ public final class SinglePhysicalShardedPageValidation {
         private final AutoCloseable session;
         private final ShardScope scope;
         final Connection canonical;
+
         Scope(Connection physical, String first, String second) throws Exception {
             Class<?> type = Class.forName("DatabaseService.AtomicSchemaSession");
-            Constructor<?> constructor = type.getDeclaredConstructor(Connection.class, String.class, String.class);
+            Constructor<?> constructor =
+                    type.getDeclaredConstructor(Connection.class, String.class, String.class);
             constructor.setAccessible(true);
             session = (AutoCloseable) constructor.newInstance(physical, first, second);
-            Method method = type.getDeclaredMethod("connections"); method.setAccessible(true);
-            @SuppressWarnings("unchecked") Map<Integer, Connection> views = (Map<Integer, Connection>) method.invoke(session);
-            scope = ShardScope.begin(views, 1); canonical = scope.connection(1);
+            Method method = type.getDeclaredMethod("connections");
+            method.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            Map<Integer, Connection> views = (Map<Integer, Connection>) method.invoke(session);
+            scope = ShardScope.begin(views, 1);
+            canonical = scope.connection(1);
         }
-        @Override public void close() throws Exception { try { scope.close(); } finally { session.close(); } }
+
+        @Override
+        public void close() throws Exception {
+            try {
+                scope.close();
+            } finally {
+                session.close();
+            }
+        }
     }
 
     private static int compareNullable(Comparable<Object> left, Object right) {
@@ -84,26 +112,41 @@ public final class SinglePhysicalShardedPageValidation {
         return Integer.compare(left.node, right.node);
     }
 
-    static JSONObject assertPage(Connection connection, int page, int pageSize, boolean reverse) throws SQLException {
-        JSONObject result = ShardedPage.read(connection, COLUMNS, constants(), List.of(1, 1),
-                reverse ? REVERSE_ORDER : ORDER, page, pageSize, SinglePhysicalShardedPageValidation::decode);
+    static JSONObject assertPage(Connection connection, int page, int pageSize, boolean reverse)
+            throws SQLException {
+        JSONObject result =
+                ShardedPage.read(
+                        connection,
+                        COLUMNS,
+                        constants(),
+                        List.of(1, 1),
+                        reverse ? REVERSE_ORDER : ORDER,
+                        page,
+                        pageSize,
+                        SinglePhysicalShardedPageValidation::decode);
         List<Expected> expected = new ArrayList<>();
-        for (int id = 1; id <= ROWS_PER_SCHEMA; id++) for (int node : List.of(1, 2))
-            expected.add(new Expected(id, node, label(id), amount(id)));
+        for (int id = 1; id <= ROWS_PER_SCHEMA; id++)
+            for (int node : List.of(1, 2))
+                expected.add(new Expected(id, node, label(id), amount(id)));
         expected.sort((a, b) -> compare(a, b, reverse));
         long offset = (long) (page - 1) * pageSize;
-        int begin = (int) Math.min(expected.size(), offset), end = Math.min(expected.size(), begin + pageSize);
+        int begin = (int) Math.min(expected.size(), offset),
+                end = Math.min(expected.size(), begin + pageSize);
         JSONArray items = result.getJSONArray("items");
         require(result.getLong("total") == expected.size() && items.length() == end - begin);
         require(result.getBoolean("hasNext") == (offset + items.length() < expected.size()));
         for (int index = 0; index < items.length(); index++) {
-            Expected row = expected.get(begin + index); JSONObject actual = items.getJSONObject(index);
+            Expected row = expected.get(begin + index);
+            JSONObject actual = items.getJSONObject(index);
             require(actual.getInt("id") == row.id && actual.getInt("databaseId") == row.node);
-            require(actual.getString("recordKey").equals(row.node + ":" + row.id + ":" + new UUID(0, row.id)));
+            require(
+                    actual.getString("recordKey")
+                            .equals(row.node + ":" + row.id + ":" + new UUID(0, row.id)));
             require(actual.isNull("label") == (row.label == null));
             if (row.label != null) require(actual.getString("label").equals(row.label));
             require(actual.isNull("amount") == (row.amount == null));
-            if (row.amount != null) require(new BigDecimal(actual.getString("amount")).compareTo(row.amount) == 0);
+            if (row.amount != null)
+                require(new BigDecimal(actual.getString("amount")).compareTo(row.amount) == 0);
         }
         return result;
     }
@@ -117,56 +160,114 @@ public final class SinglePhysicalShardedPageValidation {
         try {
             String address = System.getenv("SUMBRIM_PAGING_JDBC_URL");
             URI uri = URI.create(Objects.requireNonNull(address).substring("jdbc:".length()));
-            require(address.startsWith("jdbc:mysql://") && "mysql".equals(uri.getScheme())
-                    && "127.0.0.1".equals(uri.getHost()) && uri.getPort() > 0
-                    && uri.getRawUserInfo() == null && uri.getFragment() == null);
-            String first = System.getenv("SUMBRIM_PAGING_SCHEMA_1"), second = System.getenv("SUMBRIM_PAGING_SCHEMA_2");
-            require(first != null && second != null && first.matches("[A-Za-z0-9_]+") && second.matches("[A-Za-z0-9_]+") && !first.equalsIgnoreCase(second));
+            require(
+                    address.startsWith("jdbc:mysql://")
+                            && "mysql".equals(uri.getScheme())
+                            && "127.0.0.1".equals(uri.getHost())
+                            && uri.getPort() > 0
+                            && uri.getRawUserInfo() == null
+                            && uri.getFragment() == null);
+            String first = System.getenv("SUMBRIM_PAGING_SCHEMA_1"),
+                    second = System.getenv("SUMBRIM_PAGING_SCHEMA_2");
+            require(
+                    first != null
+                            && second != null
+                            && first.matches("[A-Za-z0-9_]+")
+                            && second.matches("[A-Za-z0-9_]+")
+                            && !first.equalsIgnoreCase(second));
             Properties properties = new Properties();
-            properties.setProperty("user", Objects.requireNonNull(System.getenv("SUMBRIM_PAGING_JDBC_USER")));
-            properties.setProperty("password", Objects.requireNonNull(System.getenv("SUMBRIM_PAGING_JDBC_PASSWORD")));
-            properties.setProperty("allowMultiQueries", "false"); properties.setProperty("autoReconnect", "false");
-            properties.setProperty("useServerPrepStmts", "true"); properties.setProperty("databaseTerm", "CATALOG");
-            properties.setProperty("connectTimeout", "3000"); properties.setProperty("socketTimeout", "15000");
+            properties.setProperty(
+                    "user", Objects.requireNonNull(System.getenv("SUMBRIM_PAGING_JDBC_USER")));
+            properties.setProperty(
+                    "password",
+                    Objects.requireNonNull(System.getenv("SUMBRIM_PAGING_JDBC_PASSWORD")));
+            properties.setProperty("allowMultiQueries", "false");
+            properties.setProperty("autoReconnect", "false");
+            properties.setProperty("useServerPrepStmts", "true");
+            properties.setProperty("databaseTerm", "CATALOG");
+            properties.setProperty("connectTimeout", "3000");
+            properties.setProperty("socketTimeout", "15000");
             stage = "connect";
             // Preserve the complete protected URL, including TLS mode, trust
             // material, timeout settings and the default catalog. It is never
             // printed; the two explicit schema views select their own catalogs.
             JSONObject success;
             try (Connection physical = DriverManager.getConnection(address, properties)) {
-                String driver = physical.getMetaData().getDriverVersion(), server = physical.getMetaData().getDatabaseProductVersion();
+                String driver = physical.getMetaData().getDriverVersion(),
+                        server = physical.getMetaData().getDatabaseProductVersion();
                 require(driver.contains("26.10.0"));
                 stage = "tls";
-                com.mysql.cj.jdbc.JdbcConnection mysql = physical.unwrap(com.mysql.cj.jdbc.JdbcConnection.class);
-                require("VERIFY_IDENTITY".equals(String.valueOf(mysql.getPropertySet().getEnumProperty(com.mysql.cj.conf.PropertyKey.sslMode).getValue()))
-                        && mysql.getSession().isSSLEstablished());
-                physical.setReadOnly(true); physical.setAutoCommit(false);
+                com.mysql.cj.jdbc.JdbcConnection mysql =
+                        physical.unwrap(com.mysql.cj.jdbc.JdbcConnection.class);
+                require(
+                        "VERIFY_IDENTITY"
+                                        .equals(
+                                                String.valueOf(
+                                                        mysql.getPropertySet()
+                                                                .getEnumProperty(
+                                                                        com.mysql.cj.conf
+                                                                                .PropertyKey
+                                                                                .sslMode)
+                                                                .getValue()))
+                                && mysql.getSession().isSSLEstablished());
+                physical.setReadOnly(true);
+                physical.setAutoCommit(false);
                 try {
                     stage = "read-only";
-                    try (Statement statement = physical.createStatement(); ResultSet rows = statement.executeQuery("SELECT @@session.transaction_read_only")) {
+                    try (Statement statement = physical.createStatement();
+                            ResultSet rows =
+                                    statement.executeQuery(
+                                            "SELECT @@session.transaction_read_only")) {
                         require(rows.next() && rows.getInt(1) == 1);
                     }
                     stage = "synthetic-pages";
                     try (Scope scope = new Scope(physical, first, second)) {
-                        for (boolean reverse : new boolean[]{false, true})
-                            for (int page : new int[]{1, 2, 3, 4}) assertPage(scope.canonical, page, 100, reverse);
+                        for (boolean reverse : new boolean[] {false, true})
+                            for (int page : new int[] {1, 2, 3, 4})
+                                assertPage(scope.canonical, page, 100, reverse);
                         assertPage(scope.canonical, 1, 5, false);
                     }
-                    success = new JSONObject().put("status", "PASS").put("driverVersion", driver).put("serverVersion", server)
-                            .put("scenarios", 9).put("syntheticRowsPerSchema", ROWS_PER_SCHEMA).put("fetchWindow", ShardedPage.FETCH_WINDOW)
-                            .put("physicalConnections", 1).put("readOnlyVerified", true).put("businessTablesAccessed", false)
-                            .put("ddlOrDmlExecuted", false).put("tlsVerified", true).put("sslMode", "VERIFY_IDENTITY");
-                } finally { physical.rollback(); }
+                    success =
+                            new JSONObject()
+                                    .put("status", "PASS")
+                                    .put("driverVersion", driver)
+                                    .put("serverVersion", server)
+                                    .put("scenarios", 9)
+                                    .put("syntheticRowsPerSchema", ROWS_PER_SCHEMA)
+                                    .put("fetchWindow", ShardedPage.FETCH_WINDOW)
+                                    .put("physicalConnections", 1)
+                                    .put("readOnlyVerified", true)
+                                    .put("businessTablesAccessed", false)
+                                    .put("ddlOrDmlExecuted", false)
+                                    .put("tlsVerified", true)
+                                    .put("sslMode", "VERIFY_IDENTITY");
+                } finally {
+                    physical.rollback();
+                }
             }
-            System.out.println(success.put("rollbackCompleted", true).put("connectionClosed", true));
+            System.out.println(
+                    success.put("rollbackCompleted", true).put("connectionClosed", true));
         } catch (Throwable failure) {
             Throwable cause = failure;
             while (cause.getCause() != null) cause = cause.getCause();
-            JSONObject safe = new JSONObject().put("status", "FAIL").put("stage", stage).put("exceptionClass", cause.getClass().getSimpleName());
-            if (cause instanceof SQLException sql) safe.put("sqlState", sql.getSQLState() == null ? "" : sql.getSQLState()).put("vendorCode", sql.getErrorCode());
-            String message = cause.getMessage() == null ? "" : cause.getMessage().toLowerCase(Locale.ROOT);
-            safe.put("classification", message.contains("streaming result set") || message.contains("a physical result is still active") ? "ACTIVE_STREAM" : "UNCLASSIFIED");
-            System.err.println(safe); System.exit(1);
+            JSONObject safe =
+                    new JSONObject()
+                            .put("status", "FAIL")
+                            .put("stage", stage)
+                            .put("exceptionClass", cause.getClass().getSimpleName());
+            if (cause instanceof SQLException sql)
+                safe.put("sqlState", sql.getSQLState() == null ? "" : sql.getSQLState())
+                        .put("vendorCode", sql.getErrorCode());
+            String message =
+                    cause.getMessage() == null ? "" : cause.getMessage().toLowerCase(Locale.ROOT);
+            safe.put(
+                    "classification",
+                    message.contains("streaming result set")
+                                    || message.contains("a physical result is still active")
+                            ? "ACTIVE_STREAM"
+                            : "UNCLASSIFIED");
+            System.err.println(safe);
+            System.exit(1);
         }
     }
 }

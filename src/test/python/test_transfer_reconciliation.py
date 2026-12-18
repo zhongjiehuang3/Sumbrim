@@ -1,4 +1,5 @@
 """Synthetic records only: ownership, ambiguity and money representation boundaries."""
+
 import importlib.util
 from pathlib import Path
 import unittest
@@ -25,10 +26,24 @@ class ReconciliationTest(unittest.TestCase):
         }
 
     def row(self, identifier, source, kind, name, **overrides):
-        return dict(id=identifier, source=source, account_id=source, date="2025-01-15", currency="GBP", amount="10.00", type=kind, name=name, source_pdf_verified=True, **overrides)
+        return dict(
+            id=identifier,
+            source=source,
+            account_id=source,
+            date="2025-01-15",
+            currency="GBP",
+            amount="10.00",
+            type=kind,
+            name=name,
+            source_pdf_verified=True,
+            **overrides,
+        )
 
     def test_reciprocal_account_reference_pairs(self):
-        rows = [self.row("out", "a", "expense", "TFR 22222222"), self.row("in", "b", "income", "TFR 11111111")]
+        rows = [
+            self.row("out", "a", "expense", "TFR 22222222"),
+            self.row("in", "b", "income", "TFR 11111111"),
+        ]
         pairs, review = audit.pair_rows(rows, self.identities)
         self.assertEqual(1, len(pairs))
         self.assertEqual("reciprocal_account_references", pairs[0]["evidence"])
@@ -41,20 +56,30 @@ class ReconciliationTest(unittest.TestCase):
         self.assertEqual(1, len(review))
 
     def test_two_candidates_are_never_arbitrarily_paired(self):
-        rows = [self.row("out", "a", "expense", "TFR 22222222"), self.row("in1", "b", "income", "TFR 11111111"), self.row("in2", "b", "income", "TFR 11111111")]
+        rows = [
+            self.row("out", "a", "expense", "TFR 22222222"),
+            self.row("in1", "b", "income", "TFR 11111111"),
+            self.row("in2", "b", "income", "TFR 11111111"),
+        ]
         pairs, review = audit.pair_rows(rows, self.identities)
         self.assertEqual([], pairs)
         self.assertEqual(2, len(review))
 
     def test_fees_stay_external_and_missing_source_evidence_blocks_pairing(self):
-        rows = [self.row("out", "a", "expense", "TFR 22222222 fee"), self.row("in", "b", "income", "TFR 11111111")]
+        rows = [
+            self.row("out", "a", "expense", "TFR 22222222 fee"),
+            self.row("in", "b", "income", "TFR 11111111"),
+        ]
         self.assertEqual([], audit.pair_rows(rows, self.identities)[0])
         rows[0]["name"] = "TFR 22222222"
         rows[0]["source_pdf_verified"] = False
         self.assertEqual([], audit.pair_rows(rows, self.identities)[0])
 
     def test_unproven_ownership_and_cross_currency_are_not_auto_paired(self):
-        rows = [self.row("out", "a", "expense", "TFR 22222222"), self.row("in", "b", "income", "TFR 11111111")]
+        rows = [
+            self.row("out", "a", "expense", "TFR 22222222"),
+            self.row("in", "b", "income", "TFR 11111111"),
+        ]
         self.identities["b"]["owner_confirmed"] = False
         self.assertEqual([], audit.pair_rows(rows, self.identities)[0])
         self.identities["b"]["owner_confirmed"] = True
@@ -62,7 +87,10 @@ class ReconciliationTest(unittest.TestCase):
         self.assertEqual([], audit.pair_rows(rows, self.identities)[0])
 
     def test_same_account_is_never_a_pair(self):
-        rows = [self.row("out", "a", "expense", "TFR 11111111"), self.row("in", "a", "income", "TFR 11111111")]
+        rows = [
+            self.row("out", "a", "expense", "TFR 11111111"),
+            self.row("in", "a", "income", "TFR 11111111"),
+        ]
         self.assertEqual([], audit.pair_rows(rows, self.identities)[0])
 
     def test_database_money_canonicalization_has_no_float_rounding(self):
