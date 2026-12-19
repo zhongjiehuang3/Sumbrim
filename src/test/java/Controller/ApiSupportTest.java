@@ -402,14 +402,13 @@ public class ApiSupportTest {
 
     private static void withRate(double rate, CheckedAction assertions) throws Exception {
         java.lang.reflect.Field field =
-                ExchangeRateForVariousCurrencies.class.getDeclaredField("rates");
+                Model.ExternalAPI.ExchangeRate.class.getDeclaredField("rates");
         field.setAccessible(true);
         Object previous = field.get(null);
         try {
             field.set(
                     null,
-                    new ExchangeRateForVariousCurrencies.RateSnapshot(
-                            rate, "manual", "2026-10-16T00:00:00Z"));
+                    Model.ExternalAPI.ExchangeFixtures.pair(rate));
             assertions.run();
         } finally {
             field.set(null, previous);

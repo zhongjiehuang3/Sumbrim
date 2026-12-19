@@ -2,6 +2,18 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+## Daily verification
+
+Tomcat checks the shared deadline in the background at startup. A first or overdue check covers all months. Subsequent runs are due 24 hours after the previous start. If both servers stop, the next start catches up in one pass. An atomic receipt grants one server 15 minutes to complete. An expired worker cannot publish. Mobile compute nodes do not run this job. Downloads use fixed HTTPS origins with size and time limits outside any database transaction. Redirects are refused. Failures retain the last good observations and longer Retry-After delays are respected.
+
+Store headline year-on-year rates on the 15th of the reference month. Derive US and Canadian rates from unadjusted official indices using the same month a year earlier and decimal half-up rounding to one place. Other current sources are ONS, Eurostat, Statistics Bureau of Japan via e-Stat files, Hong Kong C&SD, ABS and SingStat. Compare earlier segments against the corresponding BIS, e-Stat and ABS series. BIS translations are unofficial. No extra fee may be charged for BIS statistics. CNY from January 2008 and CHF from December 1983 receive local checks only. Automated sources with unresolved permissions and commercial charts are excluded. Open Sources & method for credits and terms. Recheck rights when datasets, terms or uses change.
+
+Administrator access checks are unchanged. Manual mutations also record protected months. Keep unexplained initial conflicts, batches of more than 12 corrections per series, differences above two percentage points and changed values of magnitude 100% or higher for review. Preserve gaps, zero and negative rates. Failed verification rolls back the transaction. Only changes to business data advance the business revision.
+
+Production uses the existing CLUSTER_OPERATIONS and CLUSTER_RESULTS tables under `system:inflation:v1`. Receipts include provenance, digest, source publication date when available, verification time, before and after values and manual protection ranges. Retain these with the series. CreateAllTables supplies INFLATION_SYNC_LOG in isolated validation databases. Inspect the in-app status and Tomcat messages containing `Sumbrim inflation` for deferred sources. Reconcile manual overrides before using the offline maintenance tool below.
+
+## Offline maintenance
+
 This tool merges monthly observations from statistical agencies and documented historical series. See [source coverage and caveats](data/SOURCE_NOTES.md). Values are monthly headline **year-on-year percentages**, with reference months normalized to their 15th day. EUR uses headline HICP. Values are exact decimals with at most two decimal places; zero and negative inflation are valid.
 
 The importer preserves existing observations outside the supplied source months. A source observation replaces a conflicting existing value for that same currency and month, and the dry-run report lists both values. If old rows disagree with one another for a month, the importer resolves them only when the supplied verified source explicitly covers that month and separately reports every old value. Conflicting old months outside source coverage stop the operation. Missing months are not invented or carried forward. Only adjacent known months with identical values are combined; `OBSERVED_THROUGH` preserves the final month of each combined interval. Existing rows without that field count only as observations of their own month.

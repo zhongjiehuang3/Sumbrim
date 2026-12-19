@@ -1,6 +1,7 @@
 package DatabaseService.Model.Controller;
 
 import DatabaseService.DatabaseInit;
+import DatabaseService.Model.Controller.InflationRatesData.InflationSync;
 import Model.TheFinancialSituationOfTheUser.LedgerPreservation;
 import Model.Tools.Computing;
 import org.json.JSONArray;
@@ -369,6 +370,7 @@ public class ReadData extends DatabaseInit {
                             pageSize);
             result.put("sortBy", sortBy).put("sortDirection", direction).put("currency", currency);
             result.put("comparison", inflationComparison(connection, referenceMonth));
+            result.put("verification", InflationSync.publicStatus(connection));
             connection.commit();
             return result;
         }

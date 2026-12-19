@@ -2,6 +2,8 @@ package DatabaseService;
 
 import Controller.ApiSupport;
 import Controller.ClusterAvailability;
+import DatabaseService.Model.Controller.InflationRatesData.InflationSync;
+import DatabaseService.Model.Controller.InflationRatesData.OfficialPrices;
 import org.json.JSONObject;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -522,6 +524,22 @@ final class AtomicFinanceTransactions {
                 throw failure;
             }
         }
+    }
+
+    JSONObject inflation(String claim, OfficialPrices.Report report) throws Exception {
+        if (computeNode(config)) throw new SQLException("Inflation updates require a server node");
+        return transact(
+                UUID.randomUUID().toString(),
+                1,
+                views -> {
+                    Connection canonical = views.get(1);
+                    JSONObject result = InflationSync.run(canonical, claim, report);
+                    if (result.optBoolean("changed")) {
+                        long revision = FinanceDataRevision.read(canonical);
+                        FinanceDataRevision.advance(canonical, revision);
+                    }
+                    return result;
+                });
     }
 
     /** Dedicated opt-in page read: no guard update, no mutation/status reuse. */

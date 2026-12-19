@@ -32,7 +32,7 @@
         if (!snapshot) { $('ratesStatus').textContent = failed ? text.unavailable : text.loading; return; }
         const date = new Date(snapshot.asOf+'T00:00:00Z').toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', {timeZone: 'UTC'});
         const fetched = new Date(snapshot.fetchedAt).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-GB', {timeZone: 'UTC'});
-        const source = snapshot.source === 'ecb' ? (lang === 'zh' ? '欧洲中央银行（ECB）' : 'European Central Bank (ECB)') : 'ExchangeRate-API';
+        const source = lang === 'zh' ? '欧洲中央银行（ECB）' : 'European Central Bank (ECB)';
         $('ratesStatus').textContent = `${text.source}: ${source} · ${text.updated}: ${date} · ${text.fetched}: ${fetched}${snapshot.stale ? ` · ${text.stale}` : ''}`;
         const selected = $('baseCurrency').value;
         for (const currency of codes) {
@@ -49,7 +49,7 @@
     fetch(new URL('getExchangeRates', base), {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}})
         .then(response => { if (!response.ok) throw new Error('Unavailable'); return response.json(); })
         .then(data => {
-            if (data.status !== 'success' || !data.rates || !codes.every(code => Number.isFinite(data.rates[code]) && data.rates[code] > 0) || !['ecb', 'exchangerate-api'].includes(data.source) || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf) || !Number.isFinite(Date.parse(data.asOf+'T00:00:00Z')) || !Number.isFinite(Date.parse(data.fetchedAt))) throw new Error('Invalid snapshot');
+            if (data.status !== 'success' || !data.rates || !codes.every(code => Number.isFinite(data.rates[code]) && data.rates[code] > 0) || data.source !== 'ecb' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf) || !Number.isFinite(Date.parse(data.asOf+'T00:00:00Z')) || !Number.isFinite(Date.parse(data.fetchedAt))) throw new Error('Invalid snapshot');
             snapshot = data; render();
         }).catch(() => { failed = true; render(); });
 })();

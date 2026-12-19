@@ -6,6 +6,7 @@
   <distributable/>
   <display-name>Sumbrim — Sumbrim</display-name>
   <listener><listener-class>DatabaseService.DatabaseInit</listener-class></listener>
+  <listener><listener-class>DatabaseService.InflationRefresh</listener-class></listener>
   <welcome-file-list>
     <welcome-file>index.html</welcome-file>
   </welcome-file-list>

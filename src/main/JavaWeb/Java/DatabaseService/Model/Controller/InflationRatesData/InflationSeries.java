@@ -1,7 +1,9 @@
 package DatabaseService.Model.Controller.InflationRatesData;
 
 import DatabaseService.DatabaseInit;
+
 import Model.Controller.InflationRatesData.InflationRateException;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
@@ -10,11 +12,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
 /** Known monthly observations compressed into contiguous, equal-rate spans. */
 public final class InflationSeries extends DatabaseInit {
@@ -35,13 +40,21 @@ public final class InflationSeries extends DatabaseInit {
             hasThrough = columns.next();
         }
         try (Statement statement = connection.createStatement()) {
+            if (!DatabaseService.FinanceCluster.enabled())
+                statement.executeUpdate(
+                        "CREATE TABLE IF NOT EXISTS INFLATION_SYNC_LOG (ID CHAR(36) PRIMARY KEY,"
+                            + " ENDPOINT VARCHAR(160) NOT NULL, PAYLOAD LONGTEXT NOT NULL,"
+                            + " CREATED_AT TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6))"
+                            + " ENGINE=InnoDB");
             if (!hasThrough)
                 statement.executeUpdate(
                         "ALTER TABLE " + TABLE + " ADD COLUMN OBSERVED_THROUGH DATE NULL");
             statement.executeUpdate(
-                    "CREATE TABLE IF NOT EXISTS INFLATION_SERIES_LOCK (ID INT PRIMARY KEY) ENGINE=InnoDB");
+                    "CREATE TABLE IF NOT EXISTS INFLATION_SERIES_LOCK (ID INT PRIMARY KEY)"
+                        + " ENGINE=InnoDB");
             statement.executeUpdate(
-                    "INSERT INTO INFLATION_SERIES_LOCK (ID) VALUES (1) ON DUPLICATE KEY UPDATE ID=ID");
+                    "INSERT INTO INFLATION_SERIES_LOCK (ID) VALUES (1) ON DUPLICATE KEY UPDATE"
+                        + " ID=ID");
         }
         boolean hasUnique = false;
         try (ResultSet indexes =
@@ -77,7 +90,7 @@ public final class InflationSeries extends DatabaseInit {
         return recordDate(LocalDate.parse(value).withDayOfMonth(15).toString()).toLocalDate();
     }
 
-    private static void lock(Connection connection) throws SQLException {
+    static void lock(Connection connection) throws SQLException {
         // Acquire the shared-series lock before its allocator; startup never takes this lock.
         try (PreparedStatement statement =
                         connection.prepareStatement(
@@ -93,7 +106,9 @@ public final class InflationSeries extends DatabaseInit {
         List<Span> spans = new ArrayList<>();
         try (PreparedStatement statement =
                         connection.prepareStatement(
-                                "SELECT ID,VARIOUS_CURRENCIES,DATE,COALESCE(OBSERVED_THROUGH,DATE),AIR_IN_VARIOUS_CURRENCIES FROM "
+                                "SELECT"
+                                    + " ID,VARIOUS_CURRENCIES,DATE,COALESCE(OBSERVED_THROUGH,DATE),AIR_IN_VARIOUS_CURRENCIES"
+                                    + " FROM "
                                         + TABLE
                                         + " ORDER BY VARIOUS_CURRENCIES,DATE,ID FOR UPDATE");
                 ResultSet rows = statement.executeQuery()) {
@@ -133,7 +148,8 @@ public final class InflationSeries extends DatabaseInit {
                 if (!next.start().isAfter(previous.through()))
                     throw new InflationRateException(
                             409,
-                            "This month already has an inflation observation. Edit or delete the existing interval first.");
+                            "This month already has an inflation observation. Edit or delete the"
+                                + " existing interval first.");
                 if (next.start().equals(previous.through().plusMonths(1))
                         && previous.rate().compareTo(next.rate()) == 0) {
                     result.set(
@@ -171,12 +187,14 @@ public final class InflationSeries extends DatabaseInit {
                         connection.prepareStatement(
                                 "UPDATE "
                                         + TABLE
-                                        + " SET VARIOUS_CURRENCIES=?,DATE=?,OBSERVED_THROUGH=?,AIR_IN_VARIOUS_CURRENCIES=? WHERE ID=?");
+                                        + " SET VARIOUS_CURRENCIES=?,DATE=?,OBSERVED_THROUGH=?,AIR_IN_VARIOUS_CURRENCIES=?"
+                                        + " WHERE ID=?");
                 PreparedStatement insert =
                         connection.prepareStatement(
                                 "INSERT INTO "
                                         + TABLE
-                                        + " (VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,AIR_IN_VARIOUS_CURRENCIES,ID) VALUES (?,?,?,?,?)")) {
+                                        + " (VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,AIR_IN_VARIOUS_CURRENCIES,ID)"
+                                        + " VALUES (?,?,?,?,?)")) {
             for (Span span : after) {
                 if (span.equals(old.get(span.id()))) continue;
                 PreparedStatement statement = old.containsKey(span.id()) ? update : insert;
@@ -184,11 +202,59 @@ public final class InflationSeries extends DatabaseInit {
                 statement.setDate(2, java.sql.Date.valueOf(span.start()));
                 statement.setDate(3, java.sql.Date.valueOf(span.through()));
                 statement.setBigDecimal(4, span.rate());
-                statement.setInt(5, span.id());
+                // Automatic splits have no ID until the previous insert is visible to the
+                // allocator.
+                statement.setInt(5, span.id() == 0 ? nextId(connection, TABLE) : span.id());
                 if (statement.executeUpdate() != 1)
                     throw new SQLException("Inflation mutation did not affect one row.");
             }
         }
+    }
+
+    private static Map<String, NavigableMap<YearMonth, BigDecimal>> expand(List<Span> rows)
+            throws SQLException {
+        var result = new TreeMap<String, NavigableMap<YearMonth, BigDecimal>>();
+        for (Span span : rows) {
+            var months = result.computeIfAbsent(span.currency(), ignored -> new TreeMap<>());
+            for (LocalDate date = span.start();
+                    !date.isAfter(span.through());
+                    date = date.plusMonths(1)) {
+                if (months.put(
+                                YearMonth.from(date),
+                                span.rate().setScale(2, RoundingMode.UNNECESSARY))
+                        != null) throw new SQLException("Overlapping inflation history");
+            }
+        }
+        return result;
+    }
+
+    /** Caller already holds the atomic guard (if clustered), series and allocator locks. */
+    static boolean reconcile(Connection connection, InflationSync.Plan plan) throws SQLException {
+        List<Span> before = read(connection);
+        var months = expand(before);
+        plan.apply(months);
+        if (plan.changes.isEmpty()) return false;
+
+        var ids = new HashMap<String, Integer>();
+        for (Span row : before) ids.put(row.currency() + row.start(), row.id());
+        var candidates = new ArrayList<Span>();
+        months.forEach(
+                (currency, series) ->
+                        series.forEach(
+                                (m, rate) -> {
+                                    LocalDate date = m.atDay(15);
+                                    candidates.add(
+                                            new Span(
+                                                    ids.getOrDefault(currency + date, 0),
+                                                    currency,
+                                                    date,
+                                                    date,
+                                                    rate));
+                                }));
+        save(connection, before, compact(candidates));
+        if (!months.equals(expand(read(connection))))
+            throw new SQLException("Inflation verification failed");
+        return true;
     }
 
     @FunctionalInterface
@@ -227,11 +293,13 @@ public final class InflationSeries extends DatabaseInit {
                                 if (span.rate().compareTo(valueExact) == 0) return true;
                                 throw new InflationRateException(
                                         409,
-                                        "This month already has a different inflation rate. Edit or delete the existing interval first.");
+                                        "This month already has a different inflation rate. Edit or"
+                                            + " delete the existing interval first.");
                             }
                         int id = nextId(connection, TABLE);
                         List<Span> after = new ArrayList<>(before);
                         after.add(new Span(id, currency, month, month, valueExact));
+                        InflationLog.protect(connection, currency, month, month);
                         List<Span> compacted = compact(after);
                         save(connection, before, compacted);
                         // Compaction may absorb the allocated row into a pre-existing interval.
@@ -265,14 +333,23 @@ public final class InflationSeries extends DatabaseInit {
                         if (moved && !selected.start().equals(selected.through()))
                             throw new InflationRateException(
                                     400,
-                                    "A multi-month interval cannot change its date or currency. Edit its rate, or delete the interval and add the required months.");
+                                    "A multi-month interval cannot change its date or currency."
+                                        + " Edit its rate, or delete the interval and add the"
+                                        + " required months.");
                         for (Span other : before)
                             if (other.id() != id && contains(other, currency, month))
                                 throw new InflationRateException(
                                         409,
-                                        "The destination month already has an inflation observation.");
+                                        "The destination month already has an inflation"
+                                            + " observation.");
                         List<Span> after = new ArrayList<>(before);
                         after.remove(selected);
+                        InflationLog.protect(
+                                connection,
+                                selected.currency(),
+                                selected.start(),
+                                selected.through());
+                        if (moved) InflationLog.protect(connection, currency, month, month);
                         after.add(
                                 new Span(
                                         id,
@@ -295,7 +372,18 @@ public final class InflationSeries extends DatabaseInit {
                         lock(connection);
                         List<Span> before = read(connection);
                         List<Span> after = new ArrayList<>(before);
-                        if (!after.removeIf(row -> row.id() == id)) return false;
+                        Span selected =
+                                before.stream()
+                                        .filter(row -> row.id() == id)
+                                        .findFirst()
+                                        .orElse(null);
+                        if (selected == null) return false;
+                        after.remove(selected);
+                        InflationLog.protect(
+                                connection,
+                                selected.currency(),
+                                selected.start(),
+                                selected.through());
                         save(connection, before, compact(after));
                         return true;
                     });

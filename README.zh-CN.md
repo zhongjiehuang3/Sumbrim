@@ -34,7 +34,8 @@ node src/test/js/finance-browser-smoke.cjs
 - 生产环境设置 `SUMBRIM_SCHEMA_AUTO_INIT=false`，启动前由维护账号执行结构变更。运行账号仅需对本应用的数据库拥有 SELECT、INSERT、UPDATE 和 DELETE 权限。
 - `SUMBRIM_ADMIN_USER_IDS` 使用逗号分隔的 `id:generation` 绑定。代次取自 `USERS.GENERATION` 中不可变的 UUID。
 - 可选的只读 `SUMBRIM_API_KEYS` 使用分号分隔的 `id:generation:sha256hex` 绑定。使用 `scripts/export_user_data.py` 生成密钥，切勿公开明文。
-- 汇率默认取自欧洲央行免费发布的每日参考汇率，已有旧密钥也不改变默认来源。设置 `SUMBRIM_EXCHANGE_RATE_PROVIDER=exchangerate-api` 可指定原服务商，通过 `SUMBRIM_EXCHANGE_RATE_API_KEY` 或受保护的 `sumbrim/exchangeRateApiKey` 提供密钥。密钥不得写入源码或日志。部署时保留带版本的参考汇率缓存和各来源的请求次数记录。欧洲央行数据每小时检查一次，失败后至少等 15 分钟，通常在下一个整点重试。原服务商每 24 小时最多请求一次，失败也计入。显示实际来源和数据日期，参考汇率不代表实时成交价。
+- 汇率仅取自欧洲央行（ECB）。启动及每小时检查一次，保留带日期的 ECB 缓存，失败时继续显示上次有效值及参考日期。部署时保留 `SUMBRIM_EXCHANGE_RATE_CACHE` 所指文件，默认在 Tomcat 的 work 目录。仅供参考。
+- [通胀率核查](tools/inflation/README.zh-CN.md)在启动时检查到期状态，此后每 24 小时核查全部月份。双机共享任务记录，人工修改与删除优先。
 
 欧洲央行以欧元为基准。界面和导出文件的元数据应注明来源、币种换算方法及显示时的舍入规则。欧洲央行免费提供原始数据。根据[欧洲央行网站条款](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)，若出售含这些数据的文档，应在付款前以及每次访问时告知买家原始数据免费。
 

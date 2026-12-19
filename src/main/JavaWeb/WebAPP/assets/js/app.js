@@ -283,8 +283,8 @@
             inflationAdmin: 'Administrator',
             inflationMethod: 'We use all-items CPI, or HICP for the euro area. We take published annual changes where available. For the US and Canada we calculate them from monthly indexes.',
             inflationFormula: '(Index this month ÷ index a year earlier − 1) × 100%',
-            inflationOrigin: 'Trading Economics aggregates releases. The links below document the imported series. Administrators may subsequently adjust individual entries.',
-            inflationChecked: 'Sources checked',
+            inflationOrigin: 'Daily checks use official releases. Administrator changes and intentional deletions are preserved.',
+            inflationChecked: 'Last check',
             inflationGaps: 'US CPI is unavailable for October 2025. October 2026 also lacks a year-earlier base.',
             inflationGapLink: 'BLS explanation',
             inflationCompare: 'Latest by currency',
@@ -650,8 +650,8 @@
             inflationAdmin: '管理员',
             inflationMethod: '采用居民消费价格指数（CPI），欧元区采用调和消费价格指数（HICP）。优先使用发布机构公布的同比值。美国和加拿大使用月度指数计算。',
             inflationFormula: '（本月指数 ÷ 上年同月指数 − 1）× 100%',
-            inflationOrigin: 'Trading Economics 汇总各地发布的数据。下方列出本次导入使用的来源，管理员之后可以手动调整记录。',
-            inflationChecked: '来源核对日期',
+            inflationOrigin: '每天核对获准使用的官方数据。保留管理员修改和主动删除的记录。',
+            inflationChecked: '最近核查',
             inflationGaps: '美国 2025 年 10 月缺少 CPI，2026 年 10 月也因此缺少同比基数。',
             inflationGapLink: '查看美国劳工统计局说明',
             inflationCompare: '各币种最新读数',
@@ -1824,13 +1824,13 @@
 
     function renderExchangeReference(report) {
         const fx = report?.exchangeReference;
-        if (!fx || !['ecb', 'exchangerate-api', 'manual'].includes(fx.source)) return '';
+        if (!fx || fx.source !== 'ecb') return '';
         const zh = state.lang === 'zh';
-        const source = fx.source === 'ecb' ? (zh ? '欧洲中央银行（ECB）' : 'European Central Bank (ECB)') : fx.source === 'manual' ? (zh ? '手动配置参考值' : 'Manually configured reference') : 'ExchangeRate-API';
+        const source = zh ? '欧洲中央银行（ECB）' : 'European Central Bank (ECB)';
         const date = /^\d{4}-\d{2}-\d{2}$/.test(fx.asOf || '') ? fx.asOf : (zh ? '未提供参考日期' : 'Reference date not supplied');
         const note = zh ? '每日参考值，仅供参考，不用于实际交易' : 'Daily reference values for information only, not for transactions';
-        const sourceLabel = fx.source === 'ecb' ? `<a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer">${esc(source)}</a>` : esc(source);
-        const derived = fx.source === 'ecb' ? (zh ? ' · 跨币种数值根据欧元参考汇率换算，数值可能经过四舍五入' : ' · Calculated from euro reference rates for cross-currency amounts; values may be rounded') : '';
+        const sourceLabel = `<a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener noreferrer">${esc(source)}</a>`;
+        const derived = zh ? ' · 跨币种数值根据欧元参考汇率换算，数值可能经过四舍五入' : ' · Calculated from euro reference rates for cross-currency amounts; values may be rounded';
         return `<p class="card-subtitle">${sourceLabel} · ${esc(date)} · ${note}${derived}${fx.stale ? (zh ? ' · 较早参考日期' : ' · Earlier reference date') : ''}</p>`;
     }
 
@@ -2527,6 +2527,47 @@
         return `<a href="${attr(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} <span aria-hidden="true">↗</span></a>`;
     }
 
+    function inflationVerification(code, verification) {
+        const zh = state.lang === 'zh';
+        const status = zh
+            ? {checked: '已核查', unavailable: '本次未能核查，保留原值', lagging: '官方数据暂时滞后', review: '部分月份待复核'}
+            : {checked: 'Checked', unavailable: 'Check unavailable, previous data kept', lagging: 'Publication delayed', review: 'Some months need review'};
+        const credit = {
+            USD: 'U.S. Bureau of Labor Statistics · CPI-U CUUR0000SA0',
+            GBP: 'Office for National Statistics · D7G7',
+            EUR: 'Eurostat · prc_hicp_minr · EA · TOTAL · RCH_A',
+            CAD: 'Adapted from Statistics Canada, Consumer Price Index, 18-10-0004-01. This does not constitute an endorsement by Statistics Canada of this product.',
+            JPY: 'Statistics Bureau of Japan · CPI · e-Stat',
+            HKD: 'DATA.GOV.HK · Composite CPI · 510-60001 · © Government of the Hong Kong SAR and Census and Statistics Department',
+            AUD: 'Australian Bureau of Statistics · CPI · © Commonwealth of Australia',
+            SGD: 'Singapore Department of Statistics · SingStat Table Builder M213781'
+        };
+        const notices = {
+            USD: 'BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.',
+            EUR: sourceLink('https://doi.org/10.2908/PRC_HICP_MINR', '10.2908/PRC_HICP_MINR') +
+                (zh ? ' · 欧盟版权所有。Eurostat 对 Sumbrim 的加工和展示不承担责任。' : ' · © European Union. Eurostat is not responsible for adaptations or presentation by Sumbrim.'),
+            GBP: sourceLink('https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', 'Open Government Licence v3.0'),
+            AUD: sourceLink('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'),
+            SGD: sourceLink('https://data.gov.sg/open-data-licence', 'Singapore Open Data Licence v1.0')
+        };
+        const active = Object.values(verification?.series || {}).filter(item => item.currency === code);
+        const paused = code === 'CHF' || code === 'CNY';
+        return (paused ? '<p class="cpi-gap">' + (zh ? '近期序列暂停自动更新，保留已有记录。' : 'Automatic updates for recent months are paused. Existing records are retained.') + '</p>' : '') +
+            active.map(item => {
+                const bis = item.id === 'bis-cpi';
+                const name = bis ? 'Bank for International Settlements · WS_LONG_CPI' : credit[code];
+                const note = bis ? (zh ? '中文说明并非国际清算银行官方译文。' : 'Translations are unofficial.') : notices[code];
+                const range = item.through ? item.from + ' – ' + item.through : '';
+                const date = item.checked?.slice(0, 10);
+                const access = date ? (zh ? '取数日期 ' : 'Accessed ') + date : '';
+                const published = item.published ? (zh ? '来源更新 ' : 'Source updated ') + item.published : '';
+                const method = zh ? 'Sumbrim 按参考月整理，部分同比由指数计算并舍入。' : 'Adapted by Sumbrim by reference month. Some annual rates are calculated from indices and rounded.';
+                return '<article class="cpi-reference"><div>' + (item.url ? sourceLink(item.url, name) : esc(name)) +
+                    '<time>' + esc(range) + '</time></div><p>' + esc([status[item.state], access, published].filter(Boolean).join(' · ')) +
+                    '</p><small>' + esc(method) + (note ? ' ' + note : '') + '</small></article>';
+            }).join('');
+    }
+
     function showInflationSources(currency) {
         const catalog = state.inflation?.sourceCatalog;
         if (!catalog?.series) return;
@@ -2540,13 +2581,17 @@
             ${codes.map(code => `<button type="button" class="btn btn-sm" data-source-code="${attr(code)}">${esc(code)}</button>`).join('')}
           </div>
           <div id="inflationReferences" aria-live="polite"></div>`;
-        showModal(t('inflationHow'), `${t('inflationChecked')} · ${catalog.asOf}`, body,
+        const verification = state.inflation?.verification;
+        const lastCheck = verification?.checked?.slice(0, 10) || catalog.asOf;
+        showModal(t('inflationHow'), `${t('inflationChecked')} · ${esc(lastCheck)}`, body,
             `<button class="btn btn-secondary" data-close-modal>${t('close')}</button>`, 'cpi-sources');
         const buttons = $$('[data-source-code]');
         const display = code => {
             buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sourceCode === code)));
             const parts = [...catalog.series[code]].reverse();
-            $('#inflationReferences').innerHTML = parts.map(part => `<article class="cpi-reference">
+            const archive = state.lang === 'zh' ? '原始导入来源' : 'Original import sources';
+            $('#inflationReferences').innerHTML = inflationVerification(code, verification) +
+              `<h4>${archive} · ${esc(catalog.asOf)}</h4>` + parts.map(part => `<article class="cpi-reference">
                 <div>${sourceLink(part.url, part.source)}<time>${esc(part.start === part.end ? part.start : part.start + ' – ' + part.end)}</time></div>
                 <p>${esc(part[state.lang])}</p><small>${esc(part.code)}</small>
               </article>`).join('') + (code === 'USD' && catalog.gaps?.USD?.length
@@ -2578,6 +2623,7 @@
             <div><div class="eyebrow">${t('inflationMetric')}</div><h2>${t('inflationMonitor')}</h2>
               <p>${t('inflationMonthHint')}</p></div>
             <div class="cpi-tools">
+              ${data?.verification?.checked ? `<small>${t('inflationChecked')} · ${esc(data.verification.checked.slice(0, 10))}</small>` : ''}
               ${hasSources ? `<button class="btn btn-secondary" data-cpi-source="${attr(state.inflationCurrency)}">${icon('database')}${t('inflationSources')}</button>` : ''}
               <small>${icon(canEdit ? 'shield' : 'lock')}${t(canEdit ? 'inflationAdmin' : 'inflationAccess')}</small>
             </div>

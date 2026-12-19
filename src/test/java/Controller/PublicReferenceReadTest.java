@@ -1,12 +1,18 @@
 package Controller;
 
+import static org.junit.Assert.*;
+
 import DatabaseService.FinanceCluster;
+
 import Model.ExternalAPI.ExchangeRate;
 import Model.Tools.ExchangeRateForVariousCurrencies;
+
 import com.sun.net.httpserver.HttpServer;
+
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.json.JSONObject;
 import org.junit.*;
 
@@ -16,7 +22,6 @@ import java.net.InetSocketAddress;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
-import static org.junit.Assert.*;
 
 /** Reference-only reads keep admission and snapshot safety without a financial lock/commit. */
 public class PublicReferenceReadTest {
@@ -25,8 +30,8 @@ public class PublicReferenceReadTest {
     private volatile int rejectFrom = Integer.MAX_VALUE;
     private final Map<String, String> prior = new HashMap<>();
     private java.nio.file.Path testClusterConfig;
-    private Field provider, legacy;
-    private Object oldProvider, oldLegacy;
+    private Field provider;
+    private Object oldProvider;
 
     @Before
     public void setup() throws Exception {
@@ -59,10 +64,6 @@ public class PublicReferenceReadTest {
         provider = ExchangeRate.class.getDeclaredField("rates");
         provider.setAccessible(true);
         oldProvider = provider.get(null);
-        legacy = ExchangeRateForVariousCurrencies.class.getDeclaredField("rates");
-        legacy.setAccessible(true);
-        oldLegacy = legacy.get(null);
-        legacy.set(null, new ExchangeRateForVariousCurrencies.RateSnapshot(0, "unavailable", null));
         publish(.5, 5.0, "2026-11-12T12:00:00Z");
     }
 
@@ -74,18 +75,12 @@ public class PublicReferenceReadTest {
             if (entry.getValue() == null) System.clearProperty(entry.getKey());
             else System.setProperty(entry.getKey(), entry.getValue());
         if (provider != null) provider.set(null, oldProvider);
-        if (legacy != null) legacy.set(null, oldLegacy);
     }
 
     private void publish(double gbp, double cny, String fetched) throws Exception {
-        Constructor<?> constructor =
-                Class.forName("Model.ExternalAPI.ExchangeRate$Snapshot")
-                        .getDeclaredConstructor(
-                                Map.class, String.class, String.class, String.class, String.class);
-        constructor.setAccessible(true);
         provider.set(
                 null,
-                constructor.newInstance(
+                new ExchangeRate.DailySnapshot(
                         Map.of(
                                 "USD", 1.0, "GBP", gbp, "CNY", cny, "EUR", .9, "JPY", 150.0, "HKD",
                                 7.8, "AUD", 1.5, "CAD", 1.3, "CHF", .8, "SGD", 1.4),
@@ -197,8 +192,7 @@ public class PublicReferenceReadTest {
             assertTrue(reference.getString("modification").contains("converted"));
         }
         JSONObject other =
-                ExchangeRateForVariousCurrencies.discloseSource(
-                        new JSONObject(), "exchangerate-api");
+                ExchangeRateForVariousCurrencies.discloseSource(new JSONObject(), "unavailable");
         assertFalse(other.has("sourceName"));
         assertFalse(other.has("modified"));
     }

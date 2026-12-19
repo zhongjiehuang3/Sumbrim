@@ -532,14 +532,13 @@ public class ShardedFinanceTest {
 
     @Test
     public void currencyTotalsAreMergedBeforeRoundingAcrossNodes() throws Exception {
-        var field = Model.Tools.ExchangeRateForVariousCurrencies.class.getDeclaredField("rates");
+        var field = Model.ExternalAPI.ExchangeRate.class.getDeclaredField("rates");
         field.setAccessible(true);
         Object previousRate = field.get(null);
         try {
             field.set(
                     null,
-                    new Model.Tools.ExchangeRateForVariousCurrencies.RateSnapshot(
-                            10.5, "manual", "2026-11-08T00:00:00Z"));
+                    Model.ExternalAPI.ExchangeFixtures.pair(10.5));
             cash(1, 1, "A", "0.00");
             cash(2, 1, "B", "0.00");
             assertTrue(income(1, "B", "0.01"));

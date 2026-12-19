@@ -2,6 +2,7 @@ package DatabaseService;
 
 import Controller.ApiSupport;
 import Controller.ClusterAvailability;
+import DatabaseService.Model.Controller.InflationRatesData.OfficialPrices;
 import com.mysql.cj.jdbc.MysqlXADataSource;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -346,6 +347,13 @@ public final class FinanceCluster implements AutoCloseable {
             return recoveryReady();
         } finally {
             atomicProbeLifecycle.readLock().unlock();
+        }
+    }
+
+    JSONObject inflation(String claim, OfficialPrices.Report report) throws Exception {
+        try (var entry = admission.enter()) {
+            if (closing || !recovered || atomic == null) throw new ClusterAvailability.Unavailable();
+            return atomic.inflation(claim, report);
         }
     }
 

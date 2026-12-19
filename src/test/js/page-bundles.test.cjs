@@ -201,3 +201,24 @@ test('rapid navigation shares a request but discards the obsolete render and inv
     await assert.rejects(pending, { staleRequest: true });
     assert.equal(f.context.recentPages.size, 0);
 });
+
+test('inflation source status distinguishes delayed, paused, historical and current checks in both languages', () => {
+    const render = segment('    function sourceLink(', '    function showInflationSources(');
+    const state = {lang: 'en'};
+    const context = {state, esc: String, attr: String};
+    vm.runInNewContext(render, context);
+    const update = {id: 'singstat', currency: 'SGD', state: 'checked',
+        from: '1962-01', through: '2026-10', checked: '2026-12-19T00:00:00Z',
+        url: 'https://tablebuilder.singstat.gov.sg/api/table/tabledata/M213781'};
+    const info = {series: {SGD: update, BIS_CN: {currency: 'CNY', id: 'bis-cpi', state: 'unavailable'}}};
+    const english = context.inflationVerification('SGD', info);
+    assert.match(english, /Accessed 2026-12-19/);
+    assert.match(english, /data.gov.sg\/open-data-licence/);
+    assert.doesNotMatch(english, /paused/);
+    assert.match(context.inflationVerification('CHF', info), /paused/);
+    state.lang = 'zh';
+    assert.match(context.inflationVerification('CNY', info), /暂停自动更新.*未能核查/);
+    update.state = 'lagging';
+    assert.match(context.inflationVerification('SGD', info), /暂时滞后/);
+    assert.equal(context.inflationVerification('JPY', undefined), '');
+});

@@ -1,12 +1,9 @@
 package Model.TheFinancialSituationOfTheUser;
 
-import Model.Tools.AnnualInflationRatesInVariousCurrencies;
 import Model.Tools.Computing;
 
 /** Calculates the target risk distribution of current net assets in a selected currency. */
 public class RangeOfRiskDistributionOfCurrentNetAssets {
-
-    private double optimisedAnnualisedInflationRate = 0.0;
 
     private String
             totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_minimum = "0.00",
@@ -94,28 +91,12 @@ public class RangeOfRiskDistributionOfCurrentNetAssets {
         return percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_maximum;
     }
 
-    public void calculateOptimisedAnnualInflationRate(Model.User user) {
-        String total = user.getTotalCurrentNetAssets().getTotalCurrentNetAssets();
-        CurrencyDistributionOfCurrentNetAssets distribution =
-                user.getCurrencyDistributionOfCurrentNetAssets();
-        optimisedAnnualisedInflationRate =
-                Computing.percentage(distribution.getAmountOfCurrentNetAssetsHeldInGBP(), total)
-                                / 100.0
-                                * AnnualInflationRatesInVariousCurrencies
-                                        .getCurrentAnnualInflationRateOfGBP()
-                        + Computing.percentage(
-                                        distribution.getAmountOfCurrentNetAssetsHeldInCNY(), total)
-                                / 100.0
-                                * AnnualInflationRatesInVariousCurrencies
-                                        .getCurrentAnnualInflationRateOfCNY();
-    }
-
     public void calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
-            TotalCurrentNetAssets totalCurrentNetAssets) {
+            TotalCurrentNetAssets totalCurrentNetAssets, double rate) {
+        if (!Double.isFinite(rate)) throw new IllegalArgumentException("Expected a finite rate");
         long total = Computing.toMinorUnits(totalCurrentNetAssets.getTotalCurrentNetAssets());
         // Preserve the existing thresholds. The old upper-bound branch was overwritten by zero
         // locals.
-        double rate = optimisedAnnualisedInflationRate;
         int lowMinimum;
         if (rate <= 0) lowMinimum = 100;
         else if (rate <= 10) lowMinimum = 100 - (int) Math.ceil(rate) * 5;

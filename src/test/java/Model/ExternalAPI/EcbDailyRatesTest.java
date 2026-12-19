@@ -1,12 +1,13 @@
 package Model.ExternalAPI;
 
+import static org.junit.Assert.*;
+
 import org.json.JSONObject;
 import org.junit.Test;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Map;
-import static org.junit.Assert.*;
 
 /** Local parser/cache policy evidence. No provider network calls or live money fixtures. */
 public class EcbDailyRatesTest {
@@ -69,14 +70,16 @@ public class EcbDailyRatesTest {
                         parse(
                                 base.replace(
                                         "<gesmes:Envelope",
-                                        "<!DOCTYPE x [<!ENTITY secret SYSTEM 'file:///etc/passwd'>]><gesmes:Envelope")));
+                                        "<!DOCTYPE x [<!ENTITY secret SYSTEM"
+                                            + " 'file:///etc/passwd'>]><gesmes:Envelope")));
         assertThrows(
                 IOException.class,
                 () ->
                         parse(
                                 base.replace(
                                         "<gesmes:Envelope",
-                                        "<!DOCTYPE x SYSTEM 'http://127.0.0.1:9/must-not-fetch'><gesmes:Envelope")));
+                                        "<!DOCTYPE x SYSTEM"
+                                            + " 'http://127.0.0.1:9/must-not-fetch'><gesmes:Envelope")));
         assertThrows(
                 IOException.class, () -> parse(base.replace("rate='1.1127'", "rate='&secret;'")));
     }
@@ -96,7 +99,8 @@ public class EcbDailyRatesTest {
                         parse(
                                 base.replace(
                                         "<Cube currency='USD' rate='1.1127'/>",
-                                        "<Cube currency='USD' rate='1.1127'/><Cube currency='USD' rate='2'/>")));
+                                        "<Cube currency='USD' rate='1.1127'/><Cube currency='USD'"
+                                            + " rate='2'/>")));
         for (String value : new String[] {"0", "-1", "NaN", "Infinity", "1e309"})
             assertThrows(
                     IOException.class,
@@ -129,43 +133,14 @@ public class EcbDailyRatesTest {
     }
 
     @Test
-    public void defaultProviderIsEcbAndPaidCompatibilityRequiresExplicitSelection() {
-        assertEquals("ecb", ExchangeRate.selectProvider(null));
-        assertEquals("ecb", ExchangeRate.selectProvider(""));
-        assertEquals("ecb", ExchangeRate.selectProvider("ecb"));
-        assertEquals("exchangerate-api", ExchangeRate.selectProvider("exchangerate-api"));
-        assertThrows(IllegalArgumentException.class, () -> ExchangeRate.selectProvider("other"));
-    }
-
-    @Test
-    public void ecbFailureAndSuccessGatesAreBoundedAndKeyedAttemptsAlwaysWaitOneDay()
-            throws Exception {
-        var field = ExchangeRate.class.getDeclaredField("attempts");
-        field.setAccessible(true);
-        Map<String, Object> attempts = (Map<String, Object>) field.get(null);
-        Map<String, Object> original = Map.copyOf(attempts);
-        var type = Class.forName("Model.ExternalAPI.ExchangeRate$Attempt");
-        var constructor = type.getDeclaredConstructor(long.class, boolean.class);
-        constructor.setAccessible(true);
-        try {
-            attempts.clear();
-            assertTrue(ExchangeRate.due("ecb", 1000));
-            attempts.put("ecb", constructor.newInstance(1000L, false));
-            assertFalse(ExchangeRate.due("ecb", 900999));
-            assertTrue(ExchangeRate.due("ecb", 901000));
-            attempts.put("ecb", constructor.newInstance(1000L, true));
-            assertFalse(ExchangeRate.due("ecb", 3600999));
-            assertTrue(ExchangeRate.due("ecb", 3601000));
-            for (boolean success : new boolean[] {true, false}) {
-                attempts.put("exchangerate-api", constructor.newInstance(1000L, success));
-                assertFalse(ExchangeRate.due("exchangerate-api", 86400999));
-                assertTrue(ExchangeRate.due("exchangerate-api", 86401000));
-            }
-            assertFalse(ExchangeRate.due("ecb", 999));
-        } finally {
-            attempts.clear();
-            attempts.putAll(original);
-        }
+    public void failureAndSuccessGatesSurviveClockChanges() {
+        var failure = new ExchangeRate.Attempt(1000, false);
+        assertFalse(failure.due(900999));
+        assertTrue(failure.due(901000));
+        var success = new ExchangeRate.Attempt(1000, true);
+        assertFalse(success.due(3600999));
+        assertTrue(success.due(3601000));
+        assertFalse(success.due(999));
     }
 
     @Test
@@ -189,7 +164,7 @@ public class EcbDailyRatesTest {
                 RuntimeException.class,
                 () ->
                         ExchangeRate.validatedSnapshot(
-                                new JSONObject(stored.toString()).put("source", "unknown"),
+                                new JSONObject(stored.toString()).put("source", "exchangerate-api"),
                                 RECEIVED));
         assertThrows(
                 RuntimeException.class,
@@ -205,38 +180,30 @@ public class EcbDailyRatesTest {
             throws Exception {
         var loaded = ExchangeRate.class.getDeclaredField("cacheLoaded");
         var rates = ExchangeRate.class.getDeclaredField("rates");
-        var attempt = ExchangeRate.class.getDeclaredField("lastAttemptAt");
-        var budget = ExchangeRate.class.getDeclaredField("attempts");
-        for (var field : new java.lang.reflect.Field[] {loaded, rates, attempt, budget})
+        var attempt = ExchangeRate.class.getDeclaredField("lastAttempt");
+        for (var field : new java.lang.reflect.Field[] {loaded, rates, attempt})
             field.setAccessible(true);
         Object oldLoaded = loaded.get(null),
                 oldRates = rates.get(null),
                 oldAttempt = attempt.get(null);
-        Map<Object, Object> oldBudget = new java.util.HashMap<>((Map<?, ?>) budget.get(null));
-        String cache = System.getProperty("sumbrim.exchangeRate.cache"),
-                provider = System.getProperty("sumbrim.exchangeRate.provider");
+        String cache = System.getProperty("sumbrim.exchangeRate.cache");
         java.nio.file.Path parentFile =
                 java.nio.file.Files.createTempFile("fx-parent-is-file-", ".tmp");
         try {
             loaded.set(null, true);
-            ((Map<?, ?>) budget.get(null)).clear();
+            attempt.set(null, null);
             System.setProperty(
                     "sumbrim.exchangeRate.cache", parentFile.resolve("rates.json").toString());
-            System.setProperty("sumbrim.exchangeRate.provider", "ecb");
             ExchangeRate.getExchangeRate(); // createDirectories fails before the fetch branch.
             assertSame(oldRates, rates.get(null));
-            assertFalse(ExchangeRate.due("ecb", System.currentTimeMillis()));
+            assertFalse(((ExchangeRate.Attempt) attempt.get(null)).due(System.currentTimeMillis()));
             assertFalse(java.nio.file.Files.exists(parentFile.resolve("rates.json")));
         } finally {
             loaded.set(null, oldLoaded);
             rates.set(null, oldRates);
             attempt.set(null, oldAttempt);
-            ((Map<Object, Object>) budget.get(null)).clear();
-            ((Map<Object, Object>) budget.get(null)).putAll(oldBudget);
             if (cache == null) System.clearProperty("sumbrim.exchangeRate.cache");
             else System.setProperty("sumbrim.exchangeRate.cache", cache);
-            if (provider == null) System.clearProperty("sumbrim.exchangeRate.provider");
-            else System.setProperty("sumbrim.exchangeRate.provider", provider);
             java.nio.file.Files.deleteIfExists(parentFile);
         }
     }

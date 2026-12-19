@@ -155,13 +155,8 @@ public class MoneyFinancialModelsTest {
         user.getTotalCurrentNetAssets().calculateTotalCurrentNetAssets(user);
         RangeOfRiskDistributionOfCurrentNetAssets range =
                 user.getRangeOfRiskDistributionOfCurrentNetAssets();
-        java.lang.reflect.Field rate =
-                RangeOfRiskDistributionOfCurrentNetAssets.class.getDeclaredField(
-                        "optimisedAnnualisedInflationRate");
-        rate.setAccessible(true);
-        rate.setDouble(range, 21.0);
         range.calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
-                user.getTotalCurrentNetAssets());
+                user.getTotalCurrentNetAssets(), 21.0);
         assertEquals(
                 "100.00",
                 range
@@ -174,9 +169,8 @@ public class MoneyFinancialModelsTest {
                 "300.00",
                 range
                         .getTotalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum());
-        rate.setDouble(range, 1.5);
         range.calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
-                user.getTotalCurrentNetAssets());
+                user.getTotalCurrentNetAssets(), 1.5);
         assertEquals(
                 "100.00",
                 range

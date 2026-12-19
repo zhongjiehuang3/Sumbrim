@@ -1,13 +1,15 @@
 package Controller.RegisterAndLogin;
 
 import Controller.ApiSupport;
+
 import Model.ExternalAPI.ExchangeRate;
-import org.json.JSONObject;
+
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.time.Instant;
+
+import org.json.JSONObject;
 
 @WebServlet("/getExchangeRates")
 public class GetExchangeRates extends HttpServlet {
@@ -29,9 +31,7 @@ public class GetExchangeRates extends HttpServlet {
                                     .put("asOf", snapshot.asOf())
                                     .put("fetchedAt", snapshot.fetchedAt())
                                     .put("lastUpdatedAt", snapshot.updatedAt())
-                                    .put(
-                                            "lastUpdatedPrecision",
-                                            "ecb".equals(snapshot.source()) ? "date" : "instant")
+                                    .put("lastUpdatedPrecision", "date")
                                     .put("referenceOnly", true)
                                     .put("referenceSha256", snapshot.sha256())
                                     .put(
@@ -42,9 +42,7 @@ public class GetExchangeRates extends HttpServlet {
                                                                             java.time.ZoneOffset
                                                                                     .UTC)
                                                                     .minusDays(2)))
-                                    .put(
-                                            "refreshIntervalHours",
-                                            ExchangeRate.refreshIntervalHours(snapshot.source())),
+                                    .put("refreshIntervalHours", 1),
                             snapshot.source());
                 });
     }

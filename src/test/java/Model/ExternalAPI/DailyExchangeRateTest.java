@@ -1,13 +1,15 @@
 package Model.ExternalAPI;
 
+import static org.junit.Assert.*;
+
 import org.json.JSONObject;
 import org.junit.Test;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import static org.junit.Assert.*;
 
-/** Provider-free regressions for validation and the persisted daily request limit. */
+/** Provider-free regressions for validation and the persisted ECB request limit. */
 public class DailyExchangeRateTest {
     private static JSONObject fixture() {
         return new JSONObject(
@@ -41,19 +43,14 @@ public class DailyExchangeRateTest {
         String property = System.getProperty("sumbrim.exchangeRate.cache");
         String catalina = System.getProperty("catalina.base");
         java.lang.reflect.Field loaded = ExchangeRate.class.getDeclaredField("cacheLoaded");
-        java.lang.reflect.Field attempt = ExchangeRate.class.getDeclaredField("lastAttemptAt");
+        java.lang.reflect.Field attempt = ExchangeRate.class.getDeclaredField("lastAttempt");
         java.lang.reflect.Field rates = ExchangeRate.class.getDeclaredField("rates");
-        java.lang.reflect.Field budgets = ExchangeRate.class.getDeclaredField("attempts");
-        budgets.setAccessible(true);
         loaded.setAccessible(true);
         attempt.setAccessible(true);
         rates.setAccessible(true);
         Object oldLoaded = loaded.get(null),
                 oldAttempt = attempt.get(null),
                 oldRates = rates.get(null);
-        java.util.Map<Object, Object> originalBudgets =
-                new java.util.HashMap<>((java.util.Map<?, ?>) budgets.get(null));
-        String provider = System.getProperty("sumbrim.exchangeRate.provider");
         try {
             long now = System.currentTimeMillis();
             String asOf = java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1).toString();
@@ -77,13 +74,11 @@ public class DailyExchangeRateTest {
             Files.writeString(cache, persisted);
             System.setProperty("sumbrim.exchangeRate.cache", "");
             System.setProperty("catalina.base", base.toString());
-            System.setProperty("sumbrim.exchangeRate.provider", "ecb");
-            ((java.util.Map<?, ?>) budgets.get(null)).clear();
             loaded.set(null, false);
-            attempt.set(null, 0L);
+            attempt.set(null, null);
             ExchangeRate.getExchangeRate();
             ExchangeRate.getExchangeRate();
-            assertEquals(now, attempt.getLong(null));
+            assertEquals(new ExchangeRate.Attempt(now, true), attempt.get(null));
             assertEquals(persisted, Files.readString(cache));
             assertEquals(updated, ExchangeRate.getLatestRates().updatedAt());
             assertEquals(0.783425, ExchangeRate.getLatestRates().gbp(), 0.0);
@@ -92,10 +87,6 @@ public class DailyExchangeRateTest {
             loaded.set(null, oldLoaded);
             attempt.set(null, oldAttempt);
             rates.set(null, oldRates);
-            ((java.util.Map<Object, Object>) budgets.get(null)).clear();
-            ((java.util.Map<Object, Object>) budgets.get(null)).putAll(originalBudgets);
-            if (provider == null) System.clearProperty("sumbrim.exchangeRate.provider");
-            else System.setProperty("sumbrim.exchangeRate.provider", provider);
             if (property == null) System.clearProperty("sumbrim.exchangeRate.cache");
             else System.setProperty("sumbrim.exchangeRate.cache", property);
             if (catalina == null) System.clearProperty("catalina.base");
