@@ -210,6 +210,45 @@ const server = http.createServer(async (req, res) => {
     res.end(fs.readFileSync(filename));
 });
 
+async function checkSessionClock(browser, origin) {
+    const page = await browser.newPage({
+        viewport: { width: 412, height: 915 },
+        isMobile: true,
+        hasTouch: true,
+    });
+    try {
+        // The handset clock trails the server by 1.5 seconds.
+        const now = Date.now();
+        const deadline = now + 600000 + 1500;
+        await page.clock.setFixedTime(now);
+        await page.goto(origin);
+        await page.evaluate(generation => {
+            sessionStorage.setItem('userGeneration', generation);
+            sessionStorage.setItem('userName', 'Clock test');
+        }, userGeneration);
+        await page.route('**/pageData', route => route.fulfill({
+            headers: { 'X-SUMBRIM-Session-Deadline': String(deadline) },
+            json: { ...pageData([]), dataRevision: userGeneration + ':1', report, recent: pageData([]) },
+        }));
+        const minutes = page.locator('[data-session-minutes]');
+        await page.reload();
+        await page.waitForFunction(value => sessionStorage.getItem('sessionDeadline') === value, String(deadline));
+        assert.equal(await minutes.textContent(), '10 min');
+        await page.reload();
+        assert.equal(await minutes.textContent(), '10 min');
+
+        for (const [remaining, expected] of [[600000, 10], [540001, 10], [540000, 9], [1, 1], [0, 0]]) {
+            await page.clock.setFixedTime(deadline - remaining);
+            await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            assert.equal(await minutes.textContent(), expected + ' min');
+        }
+        assert.equal(await page.locator('[data-session-state]').textContent(), 'Expired');
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('sessionDeadline')), null);
+    } finally {
+        await page.close();
+    }
+}
+
 async function checkCookieChoices(browser, origin) {
     const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
     const consent = 'finance-workspace.cookie-choice';
@@ -286,6 +325,7 @@ async function checkCookieChoices(browser, origin) {
     });
     try {
         const origin = `http://127.0.0.1:${server.address().port}`;
+        await checkSessionClock(browser, origin);
         await checkCookieChoices(browser, origin);
         const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
         page.on('pageerror', error => errors.push(error.message));

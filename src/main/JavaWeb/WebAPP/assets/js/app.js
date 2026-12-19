@@ -3,6 +3,7 @@
 
     const API_BASE = new URL('../../', document.currentScript.src).pathname.replace(/\/$/, '');
     const PAGE_SIZE = 100;
+    const SESSION_TIMEOUT_MINUTES = 10;
     const pendingRequests = new Map();
     const recentPages = new Map();
     let quickAddPage;
@@ -1079,14 +1080,17 @@
     }
 
     function updateSessionClock() {
-        if (isAuthed() && state.sessionDeadline > 0 && Date.now() >= state.sessionDeadline) {
+        const remainingMs = state.sessionDeadline - Date.now();
+        if (isAuthed() && state.sessionDeadline > 0 && remainingMs <= 0) {
             expireSession();
             return;
         }
         const clock = $('[data-session-clock]');
         if (!clock) return;
         const expired = state.sessionWasExpired;
-        const minutes = expired ? '0' : state.sessionDeadline ? String(Math.ceil((state.sessionDeadline - Date.now()) / 60000)) : '…';
+        // A slow device clock can put the server deadline just over ten minutes away.
+        const minutes = expired ? 0 : state.sessionDeadline
+            ? Math.min(SESSION_TIMEOUT_MINUTES, Math.ceil(remainingMs / 60000)) : '…';
         const label = t(expired ? 'sessionStateExpired' : 'sessionStateActive');
         const remaining = `${minutes} ${t('sessionMinutes')}`;
         if ($('[data-session-minutes]', clock).textContent !== remaining) $('[data-session-minutes]', clock).textContent = remaining;
@@ -1231,7 +1235,7 @@
         </div>
         <div class="market-strip">
           <div class="market-chip"><small>${t('exchangeRate')}</small><strong><a href="${API_BASE}/exchange-rates.html">${t('viewExchangeRates')} →</a></strong></div>
-          <div class="market-chip"><small>${t('sessionSecurity')}</small><strong>${icon('shield')} 10 min server expiry</strong></div>
+          <div class="market-chip"><small>${t('sessionSecurity')}</small><strong>${icon('shield')} ${SESSION_TIMEOUT_MINUTES} min server expiry</strong></div>
           <div class="market-chip"><small>${t('dataControl')}</small><strong>${icon('database')} ${t('localFirst')}</strong></div>
         </div>
       </section>
