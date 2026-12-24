@@ -1,0 +1,24 @@
+[Unit]
+Description=Rotate the private Nginx audit log and verify the writer
+After=nginx.service application-admission.service
+ConditionPathExists=/var/lib/nginx/entry/private/durability-audit.jsonl
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/application-cluster/rotate_audit.py
+TimeoutStartSec=60
+Restart=on-failure
+RestartSec=2min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nginx/entry/private
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+Nice=10

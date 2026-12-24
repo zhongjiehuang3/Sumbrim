@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily private Nginx audit rotation for server %i
+
+[Timer]
+OnCalendar=*-*-* 0%i:17:00 UTC
+Unit=entry-audit-rotation.service
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

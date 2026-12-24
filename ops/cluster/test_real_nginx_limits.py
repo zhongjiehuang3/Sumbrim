@@ -97,7 +97,15 @@ class TestRealNginx(unittest.TestCase):
             )
         )
         busy = extract(r'location @workspace_busy \{.*?\n        \}')
-        conf = f'''worker_processes 1; pid {self.path}/nginx.pid; error_log {self.path}/error.log notice; events {{ worker_connections 128; }} http {{ {maps}\n{zones}\nserver {{ listen 127.0.0.1:{self.port}; server_name murmwick.example.invalid; client_max_body_size 6m; limit_conn four_files_body 3; limit_conn four_files_large_body 1; limit_conn_status 429;
+        conf = f'''worker_processes 1; pid {self.path}/nginx.pid; error_log {self.path}/error.log notice; events {{ worker_connections 128; }} http {{
+  # Package builds may default to absolute production log and temp paths.
+  access_log off;
+  client_body_temp_path {self.path}/body;
+  proxy_temp_path {self.path}/proxy;
+  fastcgi_temp_path {self.path}/fastcgi;
+  scgi_temp_path {self.path}/scgi;
+  uwsgi_temp_path {self.path}/uwsgi;
+  {maps}\n{zones}\nserver {{ listen 127.0.0.1:{self.port}; server_name murmwick.example.invalid; client_max_body_size 6m; limit_conn four_files_body 3; limit_conn four_files_large_body 1; limit_conn_status 429;
   location ~ ^/(?:murmwick/)?api/workspace$ {{ recursive_error_pages on; error_page 429 = @workspace_busy; proxy_request_buffering off; proxy_next_upstream off; proxy_pass http://127.0.0.1:{self.backend.port}; }}
   {busy}\n}} }}'''
         (self.path / 'nginx.conf').write_text(conf)

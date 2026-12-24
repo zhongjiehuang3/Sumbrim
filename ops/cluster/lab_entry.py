@@ -1030,12 +1030,17 @@ def write_private(path, content):
 
 
 def _private_audit_file(path, owner):
-    """Validate/sync an append-only use of the current file, without rotation.
-
-    The owner parameter is fixed to root by prepare_audit_log; local filesystem
-    tests can exercise the same checks under their own unprivileged UID.
-    """
+    """Keep the file identity stable for the entire validation and sync."""
     path = Path(path)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_SH)
+        _sync_private_audit_file(path, owner)
+    finally:
+        os.close(directory)
+
+
+def _sync_private_audit_file(path, owner):
     parent = path.parent.lstat()
     require(stat.S_ISDIR(parent.st_mode) and parent.st_uid == owner
             and stat.S_IMODE(parent.st_mode) == 0o700,
