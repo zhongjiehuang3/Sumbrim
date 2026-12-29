@@ -684,6 +684,11 @@ http {{
 '''
     # Unknown SNI/Host never falls through into the first project's shell.
     first=config["applications"]["sumbrim"]
+    # WSS to an IP sends no SNI. Named sites keep their existing certificates.
+    if (config.get("listenAddress") == "0.0.0.0" and config["listenPort"] == 443
+            and Path("/etc/portfolio-apex/avenlurio-ip-https.conf").is_file()):
+        first = {"certificate": "/etc/avenlurio-ip-certbot/live/ave-ip/fullchain.pem",
+                 "privateKey": "/etc/avenlurio-ip-certbot/live/ave-ip/privkey.pem"}
     text+=f'''    server {{
         listen {config.get('listenAddress','127.0.0.1')}:{config['listenPort']} ssl default_server;
         server_name _;

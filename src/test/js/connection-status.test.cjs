@@ -90,7 +90,7 @@ function fixture(
 }
 
 test('known numeric server IDs are localized and no infrastructure value is displayed', async () => {
-    for (const id of [1, 2, 3]) {
+    for (const id of [1, 2, 3, 4]) {
         const f = fixture(url =>
             response(
                 url.endsWith('/server')
@@ -113,7 +113,8 @@ test('invalid IDs and identity errors leave an honest unknown state without mark
         { serverId: 0 },
         { serverId: -1 },
         { serverId: 1.5 },
-        { serverId: 4 },
+        { serverId: '4' },
+        { serverId: 5 },
         { serverId: 10 },
         {},
         null,
@@ -206,11 +207,22 @@ test('probes use only context-aware GETs with no cache, redirects or cross-origi
         for (const { options } of f.calls) {
             assert.equal(options.method, 'GET');
             assert.equal(options.cache, 'no-store');
-            assert.equal(options.credentials, 'omit');
+            // The node preference travels only to this origin.
+            assert.equal(options.credentials, 'same-origin');
             assert.equal(options.redirect, 'error');
             assert.equal(options.mode, 'same-origin');
         }
     }
+});
+
+test('resizing the viewport never polls the server again', async () => {
+    const f = fixture();
+    await flush();
+    assert.equal(f.calls.length, 2);
+    for (let i = 0; i < 60; i++) f.events.resize();
+    await flush();
+    assert.equal(f.calls.length, 2);
+    assert.equal(f.properties['--connection-status-height'], '30px');
 });
 
 test('hidden tabs pause polling; visible and restored pages refresh the actual node', async () => {

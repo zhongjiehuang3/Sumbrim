@@ -347,7 +347,24 @@ async function checkCookieChoices(browser, origin) {
         await page.goto(`${origin}/#assets`, { waitUntil: 'networkidle' });
         await page.locator('[data-edit-investment]').nth(1).click();
         assert.equal(await page.locator('#investmentPlatform').inputValue(), 'Node Two');
+        // Wait for the modal's initial focus placement before typing.
+        await page.locator('.modal :focus').waitFor();
         await page.locator('#realTimeAmount').fill('12.00');
+        // Pinch over an unsaved edit, then return to the original scale.
+        const field = await page.locator('#realTimeAmount').elementHandle();
+        const client = await page.context().newCDPSession(page);
+        try {
+            assert.equal(await page.locator('.modal-backdrop').evaluate(el => getComputedStyle(el).backdropFilter), 'none');
+            for (const pageScaleFactor of [1.4, 2, 1.4, 1]) {
+                await client.send('Emulation.setPageScaleFactor', {pageScaleFactor});
+                await page.evaluate(() => new Promise(requestAnimationFrame));
+                assert.ok(Math.abs(await page.evaluate(() => visualViewport.scale) - pageScaleFactor) < 0.02);
+                assert.ok(await field.evaluate(el => el.isConnected && document.activeElement === el));
+                assert.equal(await field.inputValue(), '12.00');
+            }
+        } finally {
+            await client.detach();
+        }
         await page.locator('#saveAsset').click();
         await page.locator('#assetForm').waitFor({ state: 'hidden' });
         assert.equal(writes[0].input.databaseId, '2');

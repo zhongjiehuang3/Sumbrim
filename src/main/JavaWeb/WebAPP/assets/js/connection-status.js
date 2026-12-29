@@ -35,10 +35,13 @@
     }
     async function request(endpoint) {
         const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 8000);
+        // The public readiness check may need several round trips to London.
+        const tokyoHealth = endpoint === '/api/cluster-health'
+            && /(?:^|;\s*)__Host-zh-node=4(?:;|$)/.test(document.cookie);
+        const timer = window.setTimeout(() => controller.abort(), tokyoHealth ? 35000 : 8000);
         try {
             const response = await fetch(base + endpoint, {
-                method: 'GET', cache: 'no-store', credentials: 'omit',
+                method: 'GET', cache: 'no-store', credentials: 'same-origin',
                 redirect: 'error', mode: 'same-origin', signal: controller.signal,
                 headers: {'Accept': 'application/json'}
             });
@@ -55,7 +58,7 @@
         render();
         try {
             const info = await request('/api/server');
-            if (info && (info.serverId === 1 || info.serverId === 2 || info.serverId === 3)) serverId = info.serverId;
+            if (info && (info.serverId === 1 || info.serverId === 2 || info.serverId === 3 || info.serverId === 4)) serverId = info.serverId;
         } catch (_) { /* Never infer an identity or display diagnostic details. */ }
         finally { identityPending = false; render(); }
     }

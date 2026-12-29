@@ -338,8 +338,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .privacy-panel strong { display: flex; align-items: center; gap: 8px; color: var(--brand); }
 .privacy-panel p { color: var(--muted); font-size: .73rem; line-height: 1.65; margin: 10px 0 0; }
 
-.modal-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.54); backdrop-filter: blur(8px); display: grid; place-items: center; padding: 18px; animation: fadeIn .18s ease both; }
-.modal { width: min(720px,100%); max-height: min(88vh,900px); overflow: auto; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--panel-solid); box-shadow: var(--shadow); animation: modalIn .28s var(--ease) both; }
+/* A solid scrim keeps the ledger out of view without sampling it on each pinch frame. */
+.modal-backdrop { position: fixed; inset: 0; z-index: 200; background: #08100f; background: color-mix(in srgb, var(--bg) 58%, #03090b); display: grid; place-items: center; padding: 18px; animation: fadeIn .18s ease; }
+.modal { width: min(720px,100%); max-height: min(88vh,900px); overflow: auto; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--panel-solid); box-shadow: var(--shadow); animation: modalIn .28s var(--ease); overscroll-behavior: contain; }
 .modal-sm { width: min(470px,100%); }
 .modal-head { padding: 20px 22px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 1.12rem; }
