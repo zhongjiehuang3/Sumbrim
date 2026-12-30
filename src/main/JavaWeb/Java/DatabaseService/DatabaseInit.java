@@ -246,7 +246,10 @@ public class DatabaseInit implements ServletContextListener {
     private static String setting(String property, String environment, String defaultValue) {
         String value = System.getProperty(property);
         if (value == null) value = System.getenv(environment);
-        return value == null || value.isBlank() ? defaultValue : value;
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        return value;
     }
 
     protected static Connection openConnection() {

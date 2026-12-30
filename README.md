@@ -2,11 +2,11 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-Java 21 / Jakarta Servlet 6.1 / Tomcat 11 personal finance application. The original Controller / Model / DatabaseService layout and String-based monetary interfaces are retained. Money calculations use exact minor units; exchange rates are handled separately at high precision.
+Sumbrim is a personal finance application built with Java 21, Jakarta Servlet 6.1 and Tomcat 11. The `Controller`, `Model` and `DatabaseService` layers exchange monetary values as strings. Calculations use exact minor units and handle exchange rates separately at higher precision.
 
 ## Build and test
 
-Use Java 21 and Maven:
+Run the Java suite and build the WAR with Java 21 and Maven. Use Python 3 for the script tests. Start in the repository root.
 
 ```sh
 mvn clean verify
@@ -28,12 +28,12 @@ Set `CHROME_PATH` to use a system Chromium executable. The [data model](docs/sha
 
 ## Runtime configuration
 
-Set these outside the repository and deployment archive:
+To run the application, configure the database and deploy `target/sumbrim.war` to Tomcat 11. Keep the following settings outside the repository and deployment archive.
 
 - `SUMBRIM_DB_URL`, `SUMBRIM_DB_USER`, `SUMBRIM_DB_PASSWORD`, or `SUMBRIM_DB_JNDI` for a configured DataSource.
-- `SUMBRIM_SCHEMA_AUTO_INIT=false` in production; apply schema changes with a maintenance identity before startup. The runtime identity needs SELECT, INSERT, UPDATE and DELETE on this application's schema only.
+- `SUMBRIM_SCHEMA_AUTO_INIT=false` in production. Apply schema changes with a maintenance identity before startup. The runtime identity needs `SELECT`, `INSERT`, `UPDATE` and `DELETE` on this application's schema only.
 - `SUMBRIM_ADMIN_USER_IDS` as comma-separated `id:generation` bindings. `generation` is the immutable UUID in `USERS.GENERATION`.
-- Optional read-only `SUMBRIM_API_KEYS` as semicolon-separated `id:generation:sha256hex` bindings. Generate a key with `scripts/export_user_data.py`; never publish raw keys.
+- Optional read-only `SUMBRIM_API_KEYS` as semicolon-separated `id:generation:sha256hex` bindings. Generate a key with [`scripts/export_user_data.py`](scripts/export_user_data.py). Keep raw keys private.
 - Only the European Central Bank (ECB) supplies exchange rates. Check on startup and hourly. Keep the dated ECB cache at `SUMBRIM_EXCHANGE_RATE_CACHE` (by default under Tomcat work) across releases. Failures retain the last verified ECB values and reference date. For information only.
 - [Inflation verification](tools/inflation/README.md) checks the shared deadline at startup and reviews the full monthly history every 24 hours. Both servers coordinate a single run. Administrator edits and deletions take priority.
 

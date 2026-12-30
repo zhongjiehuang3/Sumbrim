@@ -38,7 +38,10 @@ class Client:
         self.opener = build_opener(NoRedirect())
 
     def get(self, endpoint: str, **parameters):
-        suffix = "?" + urlencode(parameters) if parameters else ""
+        if parameters:
+            suffix = "?" + urlencode(parameters)
+        else:
+            suffix = ""
         request = Request(
             self.base + "/api/v1/" + endpoint + suffix,
             headers={"Authorization": "Bearer " + self.token, "Accept": "application/json"},

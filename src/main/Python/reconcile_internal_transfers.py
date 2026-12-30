@@ -76,7 +76,10 @@ def load_sources(root):
             "numbers": account_numbers,
             "header_text": "\n".join(texts.values()),
         }
-        currency = "CNY" if directory == "1" else "GBP"
+        if directory == "1":
+            currency = "CNY"
+        else:
+            currency = "GBP"
         local = []
         for transaction in transactions:
             item = {key: transaction[key] for key in ("date", "type", "name", "amount", "source_id")}
@@ -99,7 +102,10 @@ def load_sources(root):
                         for name in texts
                         if re.search(r" - " + str(transaction["statement"]) + r"\.pdf$", name)
                     ]
-                    statement = matching[0] if len(matching) == 1 else None
+                    if len(matching) == 1:
+                        statement = matching[0]
+                    else:
+                        statement = None
                 text = texts.get(statement, "")
                 item["source_pdf_verified"] = compact(item["name"]) in compact(text) and item[
                     "amount"

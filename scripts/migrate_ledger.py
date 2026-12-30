@@ -6,6 +6,7 @@ The pairing plan must come from reconcile_internal_transfers.py and remain priva
 Before --apply, also take the normal database backup. This script writes an additional
 0600 JSON rollback snapshot before modifying any user transaction or journal.
 """
+
 import argparse
 import collections
 import datetime
@@ -35,16 +36,26 @@ def source_identity(row):
 
 
 def column_metadata(cursor, table, column):
-    cursor.execute("SELECT DATA_TYPE,CHARACTER_MAXIMUM_LENGTH,CHARACTER_SET_NAME,COLLATION_NAME,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLUMN_COMMENT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND COLUMN_NAME=%s", (table, column))
+    cursor.execute(
+        "SELECT DATA_TYPE,CHARACTER_MAXIMUM_LENGTH,CHARACTER_SET_NAME,COLLATION_NAME,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,COLUMN_COMMENT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND COLUMN_NAME=%s",
+        (table, column),
+    )
     return cursor.fetchone()
 
 
 def character_definition(metadata):
     """Metadata supplies identifiers, not values: validate before interpolating DDL."""
-    if not metadata or metadata["DATA_TYPE"].lower() != "varchar" or metadata["CHARACTER_MAXIMUM_LENGTH"] != 36:
+    if (
+        not metadata
+        or metadata["DATA_TYPE"].lower() != "varchar"
+        or metadata["CHARACTER_MAXIMUM_LENGTH"] != 36
+    ):
         raise ValueError("Unexpected journal identifier column definition")
     charset, collation = metadata["CHARACTER_SET_NAME"], metadata["COLLATION_NAME"]
-    if any(not isinstance(value, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", value) is None for value in (charset, collation)):
+    if any(
+        not isinstance(value, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", value) is None
+        for value in (charset, collation)
+    ):
         raise ValueError("Invalid character set or collation identifier")
     return "VARCHAR(36) CHARACTER SET " + charset + " COLLATE " + collation
 
@@ -53,44 +64,87 @@ def align_transaction_journal_column(cursor, reference):
     definition = character_definition(reference)
     existing = column_metadata(cursor, "INCOME_AND_EXPENDITURE_DATA", "JOURNAL_ID")
     if existing is None:
-        cursor.execute("ALTER TABLE INCOME_AND_EXPENDITURE_DATA ADD COLUMN JOURNAL_ID " + definition + " NULL DEFAULT NULL")
+        cursor.execute(
+            "ALTER TABLE INCOME_AND_EXPENDITURE_DATA ADD COLUMN JOURNAL_ID "
+            + definition
+            + " NULL DEFAULT NULL"
+        )
         return
     character_definition(existing)
-    if (existing["CHARACTER_SET_NAME"], existing["COLLATION_NAME"]) == (reference["CHARACTER_SET_NAME"], reference["COLLATION_NAME"]):
+    if (existing["CHARACTER_SET_NAME"], existing["COLLATION_NAME"]) == (
+        reference["CHARACTER_SET_NAME"],
+        reference["COLLATION_NAME"],
+    ):
         return
     # Only this migration's nullable identifier may be changed. Never rewrite old
     # transaction descriptions, table defaults, account data, or an unfamiliar schema.
-    if existing["IS_NULLABLE"] != "YES" or existing["COLUMN_DEFAULT"] is not None or existing["EXTRA"] or existing["COLUMN_COMMENT"]:
+    if (
+        existing["IS_NULLABLE"] != "YES"
+        or existing["COLUMN_DEFAULT"] is not None
+        or existing["EXTRA"]
+        or existing["COLUMN_COMMENT"]
+    ):
         raise ValueError("Unexpected transaction journal column attributes; maintenance review required")
-    cursor.execute("ALTER TABLE INCOME_AND_EXPENDITURE_DATA MODIFY COLUMN JOURNAL_ID " + definition + " NULL DEFAULT NULL")
+    cursor.execute(
+        "ALTER TABLE INCOME_AND_EXPENDITURE_DATA MODIFY COLUMN JOURNAL_ID "
+        + definition
+        + " NULL DEFAULT NULL"
+    )
 
 
 def ensure_schema(cursor):
-    cursor.execute("CREATE TABLE IF NOT EXISTS LEDGER_JOURNALS (ID VARCHAR(36) PRIMARY KEY, USER_ID INT NOT NULL, KIND VARCHAR(20) NOT NULL, DATE DATE NOT NULL, BOOK_CURRENCY VARCHAR(50) NOT NULL, ORIGIN VARCHAR(30) NOT NULL, EVIDENCE VARCHAR(255) NOT NULL, FOREIGN KEY(USER_ID) REFERENCES USERS(ID)) ENGINE=InnoDB")
+    cursor.execute(
+        "CREATE TABLE IF NOT EXISTS LEDGER_JOURNALS (ID VARCHAR(36) PRIMARY KEY, USER_ID INT NOT NULL, KIND VARCHAR(20) NOT NULL, DATE DATE NOT NULL, BOOK_CURRENCY VARCHAR(50) NOT NULL, ORIGIN VARCHAR(30) NOT NULL, EVIDENCE VARCHAR(255) NOT NULL, FOREIGN KEY(USER_ID) REFERENCES USERS(ID)) ENGINE=InnoDB"
+    )
     # Existing transaction tables can retain an older collation than the database
     # default. The authoritative join key is the actual journal PK, not either default.
     reference = column_metadata(cursor, "LEDGER_JOURNALS", "ID")
     definition = character_definition(reference)
-    cursor.execute("CREATE TABLE IF NOT EXISTS LEDGER_ENTRIES (JOURNAL_ID " + definition + " NOT NULL, LINE_NUMBER INT NOT NULL, RECORD_ID INT, ACCOUNT_KIND VARCHAR(30) NOT NULL, ACCOUNT_NAME VARCHAR(150) NOT NULL, NATIVE_CURRENCY VARCHAR(50) NOT NULL, NATIVE_AMOUNT VARCHAR(15) NOT NULL, DEBIT_MINOR BIGINT NOT NULL, CREDIT_MINOR BIGINT NOT NULL, BALANCE_TYPE VARCHAR(50), PRIMARY KEY(JOURNAL_ID, LINE_NUMBER), FOREIGN KEY(JOURNAL_ID) REFERENCES LEDGER_JOURNALS(ID)) ENGINE=InnoDB")
+    cursor.execute(
+        "CREATE TABLE IF NOT EXISTS LEDGER_ENTRIES (JOURNAL_ID "
+        + definition
+        + " NOT NULL, LINE_NUMBER INT NOT NULL, RECORD_ID INT, ACCOUNT_KIND VARCHAR(30) NOT NULL, ACCOUNT_NAME VARCHAR(150) NOT NULL, NATIVE_CURRENCY VARCHAR(50) NOT NULL, NATIVE_AMOUNT VARCHAR(15) NOT NULL, DEBIT_MINOR BIGINT NOT NULL, CREDIT_MINOR BIGINT NOT NULL, BALANCE_TYPE VARCHAR(50), PRIMARY KEY(JOURNAL_ID, LINE_NUMBER), FOREIGN KEY(JOURNAL_ID) REFERENCES LEDGER_JOURNALS(ID)) ENGINE=InnoDB"
+    )
     align_transaction_journal_column(cursor, reference)
-    cursor.execute("SHOW INDEX FROM INCOME_AND_EXPENDITURE_DATA WHERE Key_name='IDX_SUMBRIM_TRANSACTION_JOURNAL'")
+    cursor.execute(
+        "SHOW INDEX FROM INCOME_AND_EXPENDITURE_DATA WHERE Key_name='IDX_SUMBRIM_TRANSACTION_JOURNAL'"
+    )
     if not cursor.fetchone():
-        cursor.execute("CREATE INDEX IDX_SUMBRIM_TRANSACTION_JOURNAL ON INCOME_AND_EXPENDITURE_DATA (JOURNAL_ID, USER_ID)")
+        cursor.execute(
+            "CREATE INDEX IDX_SUMBRIM_TRANSACTION_JOURNAL ON INCOME_AND_EXPENDITURE_DATA (JOURNAL_ID, USER_ID)"
+        )
 
 
 def journal(cursor, identifier, user, kind, date, currency, evidence):
-    cursor.execute("INSERT INTO LEDGER_JOURNALS (ID,USER_ID,KIND,DATE,BOOK_CURRENCY,ORIGIN,EVIDENCE) VALUES (%s,%s,%s,%s,%s,'source_reconciliation',%s)",
-                   (identifier, user, kind, date, currency, evidence))
+    cursor.execute(
+        "INSERT INTO LEDGER_JOURNALS (ID,USER_ID,KIND,DATE,BOOK_CURRENCY,ORIGIN,EVIDENCE) VALUES (%s,%s,%s,%s,%s,'source_reconciliation',%s)",
+        (identifier, user, kind, date, currency, evidence),
+    )
 
 
 def entry(cursor, identifier, line, row, debit, credit, kind="asset", balance_type=None):
-    cursor.execute("INSERT INTO LEDGER_ENTRIES (JOURNAL_ID,LINE_NUMBER,RECORD_ID,ACCOUNT_KIND,ACCOUNT_NAME,NATIVE_CURRENCY,NATIVE_AMOUNT,DEBIT_MINOR,CREDIT_MINOR,BALANCE_TYPE) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                   (identifier, line, row["ID"] if kind == "asset" else None, kind, row["PLATFORM"] if kind == "asset" else kind,
-                    row["CURRENCY"], money(row["AMOUNT"]), debit, credit, balance_type))
+    cursor.execute(
+        "INSERT INTO LEDGER_ENTRIES (JOURNAL_ID,LINE_NUMBER,RECORD_ID,ACCOUNT_KIND,ACCOUNT_NAME,NATIVE_CURRENCY,NATIVE_AMOUNT,DEBIT_MINOR,CREDIT_MINOR,BALANCE_TYPE) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        (
+            identifier,
+            line,
+            row["ID"] if kind == "asset" else None,
+            kind,
+            row["PLATFORM"] if kind == "asset" else kind,
+            row["CURRENCY"],
+            money(row["AMOUNT"]),
+            debit,
+            credit,
+            balance_type,
+        ),
+    )
 
 
 def attach(cursor, user, row, identifier, new_type):
-    cursor.execute("UPDATE INCOME_AND_EXPENDITURE_DATA SET JOURNAL_ID=%s,TYPE=%s WHERE ID=%s AND USER_ID=%s AND JOURNAL_ID IS NULL AND TYPE=%s", (identifier, new_type, row["ID"], user, row["TYPE"]))
+    cursor.execute(
+        "UPDATE INCOME_AND_EXPENDITURE_DATA SET JOURNAL_ID=%s,TYPE=%s WHERE ID=%s AND USER_ID=%s AND JOURNAL_ID IS NULL AND TYPE=%s",
+        (identifier, new_type, row["ID"], user, row["TYPE"]),
+    )
     if cursor.rowcount != 1:
         raise ValueError("Ledger changed during reconciliation")
 
@@ -109,7 +163,9 @@ def migrate(connection, plan, user, expected_email, apply, backup):
         owner = cursor.fetchone()
         if not owner or owner["EMAIL_ADDRESS"].casefold() != expected_email.casefold():
             raise ValueError("User identity did not match")
-        cursor.execute("SELECT * FROM INCOME_AND_EXPENDITURE_DATA WHERE USER_ID=%s ORDER BY ID FOR UPDATE", (user,))
+        cursor.execute(
+            "SELECT * FROM INCOME_AND_EXPENDITURE_DATA WHERE USER_ID=%s ORDER BY ID FOR UPDATE", (user,)
+        )
         rows = cursor.fetchall()
         lookup = collections.defaultdict(list)
         for row in rows:
@@ -118,13 +174,23 @@ def migrate(connection, plan, user, expected_email, apply, backup):
         for table in ("ALL_NON_INVESTMENT_ASSETS", "ALL_INVESTMENT_ASSETS"):
             cursor.execute("SELECT * FROM " + table + " WHERE USER_ID=%s ORDER BY ID", (user,))
             assets.append(cursor.fetchall())
-        names = collections.Counter((r.get("NAME", r.get("INVESTMENT_PLATFORM")), r["CURRENCY"]) for group in assets for r in group)
+        names = collections.Counter(
+            (r.get("NAME", r.get("INVESTMENT_PLATFORM")), r["CURRENCY"]) for group in assets for r in group
+        )
         resolved, used, already = [], set(), 0
         for pair in plan["pairs"]:
-            if pair["evidence"] not in ("reciprocal_account_references", "reciprocal_owner_name_transfer_references"):
+            if pair["evidence"] not in (
+                "reciprocal_account_references",
+                "reciprocal_owner_name_transfer_references",
+            ):
                 raise ValueError("Unsupported evidence")
             source_out, source_in = pair["outgoing"], pair["incoming"]
-            if source_out["date"] != source_in["date"] or source_out["currency"] != source_in["currency"] or money(source_out["amount"]) != money(source_in["amount"]) or source_out["platform"] == source_in["platform"]:
+            if (
+                source_out["date"] != source_in["date"]
+                or source_out["currency"] != source_in["currency"]
+                or money(source_out["amount"]) != money(source_in["amount"])
+                or source_out["platform"] == source_in["platform"]
+            ):
                 raise ValueError("Historical pair does not balance")
             if any(names[(s["platform"], s["currency"])] != 1 for s in (source_out, source_in)):
                 raise ValueError("A paired account is not uniquely owned by this user")
@@ -135,23 +201,49 @@ def migrate(connection, plan, user, expected_email, apply, backup):
             if outgoing["ID"] in used or incoming["ID"] in used:
                 raise ValueError("A record appears in multiple pairs")
             used.update((outgoing["ID"], incoming["ID"]))
-            identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, "sumbrim-ledger:" + str(user) + ":" + source_out["id"] + ":" + source_in["id"]))
+            identifier = str(
+                uuid.uuid5(
+                    uuid.NAMESPACE_URL,
+                    "sumbrim-ledger:" + str(user) + ":" + source_out["id"] + ":" + source_in["id"],
+                )
+            )
             applied = outgoing.get("JOURNAL_ID")
-            if applied and applied == incoming.get("JOURNAL_ID") and outgoing["TYPE"] == "transfer_out" and incoming["TYPE"] == "transfer_in":
+            if (
+                applied
+                and applied == incoming.get("JOURNAL_ID")
+                and outgoing["TYPE"] == "transfer_out"
+                and incoming["TYPE"] == "transfer_in"
+            ):
                 cursor.execute(
                     "SELECT LINE_NUMBER, RECORD_ID FROM LEDGER_ENTRIES WHERE JOURNAL_ID=%s ORDER BY LINE_NUMBER",
                     (applied,),
                 )
                 entries = cursor.fetchall()
-                if [(entry["LINE_NUMBER"], entry["RECORD_ID"]) for entry in entries] != [(1, outgoing["ID"]), (2, incoming["ID"])]:
+                if [(entry["LINE_NUMBER"], entry["RECORD_ID"]) for entry in entries] != [
+                    (1, outgoing["ID"]),
+                    (2, incoming["ID"]),
+                ]:
                     raise ValueError("Previously applied transfer does not match the source legs")
                 already += 1
                 continue
-            if outgoing["TYPE"] != "expense" or incoming["TYPE"] != "income" or outgoing.get("JOURNAL_ID") or incoming.get("JOURNAL_ID"):
+            if (
+                outgoing["TYPE"] != "expense"
+                or incoming["TYPE"] != "income"
+                or outgoing.get("JOURNAL_ID")
+                or incoming.get("JOURNAL_ID")
+            ):
                 raise ValueError("Existing classification differs from the inspected source")
             resolved.append((identifier, outgoing, incoming, pair["evidence"]))
-        result = dict(user_id=user, records=len(rows), verified_pairs=len(plan["pairs"]), pairs_to_apply=len(resolved), pairs_already_applied=already,
-                      zero_amount_records=sum(Decimal(r["AMOUNT"]) == 0 for r in rows), retained_review_candidates=len(plan.get("review", [])), mode="apply" if apply else "dry-run")
+        result = dict(
+            user_id=user,
+            records=len(rows),
+            verified_pairs=len(plan["pairs"]),
+            pairs_to_apply=len(resolved),
+            pairs_already_applied=already,
+            zero_amount_records=sum(Decimal(r["AMOUNT"]) == 0 for r in rows),
+            retained_review_candidates=len(plan.get("review", [])),
+            mode="apply" if apply else "dry-run",
+        )
         if not apply:
             connection.rollback()
             return result
@@ -159,9 +251,19 @@ def migrate(connection, plan, user, expected_email, apply, backup):
             raise ValueError("--backup is required for --apply")
         cursor.execute("SELECT * FROM LEDGER_JOURNALS WHERE USER_ID=%s ORDER BY ID", (user,))
         journals_before = cursor.fetchall()
-        cursor.execute("SELECT E.* FROM LEDGER_ENTRIES E JOIN LEDGER_JOURNALS J ON J.ID=E.JOURNAL_ID WHERE J.USER_ID=%s ORDER BY E.JOURNAL_ID,E.LINE_NUMBER", (user,))
+        cursor.execute(
+            "SELECT E.* FROM LEDGER_ENTRIES E JOIN LEDGER_JOURNALS J ON J.ID=E.JOURNAL_ID WHERE J.USER_ID=%s ORDER BY E.JOURNAL_ID,E.LINE_NUMBER",
+            (user,),
+        )
         entries_before = cursor.fetchall()
-        snapshot = dict(user_id=user, created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(), rows=rows, journals=journals_before, entries=entries_before, assets=assets)
+        snapshot = dict(
+            user_id=user,
+            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            rows=rows,
+            journals=journals_before,
+            entries=entries_before,
+            assets=assets,
+        )
         descriptor = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(descriptor, "w") as handle:
             json.dump(snapshot, handle, ensure_ascii=False, indent=2, default=str)
@@ -176,17 +278,51 @@ def migrate(connection, plan, user, expected_email, apply, backup):
             attach(cursor, user, incoming, identifier, "transfer_in")
         external_count = 0
         for row in rows:
-            if row["ID"] in used or row.get("JOURNAL_ID") or row["TYPE"] not in ("income", "expense") or Decimal(row["AMOUNT"]) == 0:
+            if (
+                row["ID"] in used
+                or row.get("JOURNAL_ID")
+                or row["TYPE"] not in ("income", "expense")
+                or Decimal(row["AMOUNT"]) == 0
+            ):
                 continue
-            identifier = str(uuid.uuid5(uuid.NAMESPACE_URL, "sumbrim-ledger-external:" + str(user) + ":" + str(row["ID"])))
+            identifier = str(
+                uuid.uuid5(uuid.NAMESPACE_URL, "sumbrim-ledger-external:" + str(user) + ":" + str(row["ID"]))
+            )
             minor = int(Decimal(row["AMOUNT"]) * 100)
             income = row["TYPE"] == "income"
-            journal(cursor, identifier, user, row["TYPE"], row["DATE"], row["CURRENCY"], "Existing history retained; opening balances are not replayed")
-            entry(cursor, identifier, 1, row, minor if income else 0, 0 if income else minor, balance_type=row["TYPE"])
-            entry(cursor, identifier, 2, row, 0 if income else minor, minor if income else 0, kind="external_income" if income else "external_expense")
+            journal(
+                cursor,
+                identifier,
+                user,
+                row["TYPE"],
+                row["DATE"],
+                row["CURRENCY"],
+                "Existing history retained; opening balances are not replayed",
+            )
+            entry(
+                cursor,
+                identifier,
+                1,
+                row,
+                minor if income else 0,
+                0 if income else minor,
+                balance_type=row["TYPE"],
+            )
+            entry(
+                cursor,
+                identifier,
+                2,
+                row,
+                0 if income else minor,
+                minor if income else 0,
+                kind="external_income" if income else "external_expense",
+            )
             attach(cursor, user, row, identifier, row["TYPE"])
             external_count += 1
-        cursor.execute("SELECT J.ID FROM LEDGER_JOURNALS J LEFT JOIN LEDGER_ENTRIES E ON E.JOURNAL_ID=J.ID WHERE J.USER_ID=%s GROUP BY J.ID HAVING COUNT(*)<2 OR SUM(E.DEBIT_MINOR)<>SUM(E.CREDIT_MINOR) OR SUM(E.DEBIT_MINOR)<=0", (user,))
+        cursor.execute(
+            "SELECT J.ID FROM LEDGER_JOURNALS J LEFT JOIN LEDGER_ENTRIES E ON E.JOURNAL_ID=J.ID WHERE J.USER_ID=%s GROUP BY J.ID HAVING COUNT(*)<2 OR SUM(E.DEBIT_MINOR)<>SUM(E.CREDIT_MINOR) OR SUM(E.DEBIT_MINOR)<=0",
+            (user,),
+        )
         if cursor.fetchall():
             raise ValueError("Unbalanced journal detected; rolled back")
         after_assets = []
@@ -199,11 +335,18 @@ def migrate(connection, plan, user, expected_email, apply, backup):
         if cursor.fetchone()["N"] != len(rows):
             raise ValueError("Transaction count changed; rolled back")
         connection.commit()
-        return dict(result, external_journals_created=external_count, balances_unchanged=True, rows_unchanged=True, all_journals_balanced=True)
+        return dict(
+            result,
+            external_journals_created=external_count,
+            balances_unchanged=True,
+            rows_unchanged=True,
+            all_journals_balanced=True,
+        )
 
 
 def main():
     import pymysql
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--database", required=True)
@@ -222,7 +365,15 @@ def main():
     plan = json.loads(args.plan.read_text())
     if plan.get("schema_version") != 1:
         raise ValueError("Unsupported plan")
-    connection = pymysql.connect(unix_socket=args.socket, user=args.db_user, password=password, database=args.database, charset="utf8mb4", autocommit=False, cursorclass=pymysql.cursors.DictCursor)
+    connection = pymysql.connect(
+        unix_socket=args.socket,
+        user=args.db_user,
+        password=password,
+        database=args.database,
+        charset="utf8mb4",
+        autocommit=False,
+        cursorclass=pymysql.cursors.DictCursor,
+    )
     try:
         result = migrate(connection, plan, args.user_id, args.expected_email, args.apply, args.backup)
         print(json.dumps(result, indent=2))

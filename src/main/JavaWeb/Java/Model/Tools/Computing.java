@@ -113,6 +113,9 @@ public final class Computing {
                 || convertedMinor <= -0x1.0p63) {
             throw new ArithmeticException("Converted amount exceeds the supported integer range");
         }
-        return convertedMinor < 0 ? -Math.round(-convertedMinor) : Math.round(convertedMinor);
+        if (convertedMinor < 0) {
+            return -Math.round(-convertedMinor);
+        }
+        return Math.round(convertedMinor);
     }
 }

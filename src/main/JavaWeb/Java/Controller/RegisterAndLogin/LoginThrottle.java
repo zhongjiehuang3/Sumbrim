@@ -21,7 +21,10 @@ final class LoginThrottle {
             String forwarded = request.getHeader("X-Real-IP");
             if (forwarded != null && forwarded.matches("[0-9a-fA-F:.]{3,45}")) return forwarded;
         }
-        return peer == null ? "unknown" : peer;
+        if (peer == null) {
+            return "unknown";
+        }
+        return peer;
     }
 
     static synchronized boolean allow(String client, long now) {

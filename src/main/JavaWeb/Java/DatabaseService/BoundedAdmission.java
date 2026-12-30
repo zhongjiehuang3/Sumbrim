@@ -24,7 +24,10 @@ final class BoundedAdmission {
     /** Atomic fair, nonwaiting choice; never inspect availability then acquire. */
     Entry tryImmediate() {
         try {
-            return lock.tryLock(0, TimeUnit.MILLISECONDS) ? new Entry(lock) : null;
+            if (lock.tryLock(0, TimeUnit.MILLISECONDS)) {
+                return new Entry(lock);
+            }
+            return null;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new FinanceCluster.Busy();

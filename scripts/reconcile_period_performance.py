@@ -211,7 +211,9 @@ def main():
                 }
             )
         )
-        return 0 if result is not None else 2
+        if result is not None:
+            return 0
+        return 2
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         parser.exit(2, "Could not reconcile the period. Check input format, ownership and review coverage.\n")
 

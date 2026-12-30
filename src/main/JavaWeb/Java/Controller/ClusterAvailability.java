@@ -12,13 +12,19 @@ public final class ClusterAvailability {
     static String setting(String key, String environment, String fallback) {
         String value = System.getProperty(key);
         if (value == null) value = System.getenv(environment);
-        return value == null || value.isBlank() ? fallback : value.trim();
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        return value.trim();
     }
 
     public static int serverId() {
         String id = setting("sumbrim.server.id", "SUMBRIM_SERVER_ID", "");
         try {
-            return id.matches("[1-9][0-9]*") ? Integer.parseInt(id) : 0;
+            if (id.matches("[1-9][0-9]*")) {
+                return Integer.parseInt(id);
+            }
+            return 0;
         } catch (NumberFormatException invalid) {
             return 0;
         }
@@ -122,7 +128,10 @@ public final class ClusterAvailability {
             String value = connection.getHeaderField("X-Four-Project-MySQL-UUID");
             if (value == null) return null;
             String normalized = java.util.UUID.fromString(value).toString();
-            return normalized.equals(value.toLowerCase(java.util.Locale.ROOT)) ? normalized : null;
+            if (normalized.equals(value.toLowerCase(java.util.Locale.ROOT))) {
+                return normalized;
+            }
+            return null;
         } catch (Exception unavailable) {
             return null;
         } finally {

@@ -52,10 +52,15 @@ def money_minor(value: Any) -> int:
     if len(text) > 64 or re.fullmatch(r"-?[0-9]+(?:\.[0-9]{1,2})?", text) is None:
         raise ImportErrorWithMessage("金额必须是最多两位小数的十进制文本")
     negative = text.startswith("-")
-    unsigned = text[1:] if negative else text
+    if negative:
+        unsigned = text[1:]
+    else:
+        unsigned = text
     whole, _, fraction = unsigned.partition(".")
     minor = int(whole + fraction.ljust(2, "0"))
-    return -minor if negative else minor
+    if negative:
+        return -minor
+    return minor
 
 
 def money_text(minor: int) -> str:
@@ -273,7 +278,10 @@ class FinanceHttpClient:
 
     def add_transaction(self, endpoint: str, transaction: Transaction) -> str:
         # Normalize the historical spelling before the single financial POST.
-        selected = endpoint if endpoint.startswith("/") else "/" + endpoint
+        if endpoint.startswith("/"):
+            selected = endpoint
+        else:
+            selected = "/" + endpoint
         if selected == "/AddIncomeOrExpense":
             selected = DEFAULT_ENDPOINT
         status, body, _headers = self._request(selected, form=self._identity_form(transaction))
@@ -289,7 +297,10 @@ class FinanceHttpClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ImportErrorWithMessage(f"{operation}接口没有返回有效 JSON") from exc
         if not isinstance(result, dict) or result.get("status") != "success":
-            message = result.get("message") if isinstance(result, dict) else None
+            if isinstance(result, dict):
+                message = result.get("message")
+            else:
+                message = None
             raise ImportErrorWithMessage(message or f"{operation}接口没有确认成功")
         return result
 

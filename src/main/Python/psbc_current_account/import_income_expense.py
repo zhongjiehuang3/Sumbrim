@@ -56,10 +56,15 @@ def money_minor(value: Any) -> int:
     if len(text) > 64 or re.fullmatch(r"-?[0-9]+(?:\.[0-9]{1,2})?", text) is None:
         raise ImportErrorWithMessage("金额必须是最多两位小数的十进制文本")
     negative = text.startswith("-")
-    unsigned = text[1:] if negative else text
+    if negative:
+        unsigned = text[1:]
+    else:
+        unsigned = text
     whole, _, fraction = unsigned.partition(".")
     minor = int(whole + fraction.ljust(2, "0"))
-    return -minor if negative else minor
+    if negative:
+        return -minor
+    return minor
 
 
 def money_text(minor: int) -> str:
@@ -120,7 +125,10 @@ class CompoundFile:
             if len(entry) < 128:
                 break
             name_length = struct.unpack_from("<H", entry, 64)[0]
-            name = entry[: max(0, name_length - 2)].decode("utf-16le", "replace") if name_length >= 2 else ""
+            if name_length >= 2:
+                name = entry[: max(0, name_length - 2)].decode("utf-16le", "replace")
+            else:
+                name = ""
             object_type = entry[66]
             start_sector = struct.unpack_from("<I", entry, 116)[0]
             stream_size = struct.unpack_from("<Q", entry, 120)[0]
@@ -206,7 +214,9 @@ def decode_rk(value: int) -> float:
     else:
         raw_double = (value & 0xFFFFFFFC) << 32
         result = struct.unpack("<d", struct.pack("<Q", raw_double))[0]
-    return result / 100 if divide_by_100 else result
+    if divide_by_100:
+        return result / 100
+    return result
 
 
 class SegmentedReader:
@@ -253,7 +263,10 @@ class SegmentedReader:
                 self.position = 1
                 available = len(self.segments[self.segment_index]) - self.position
 
-            bytes_per_character = 2 if current_wide else 1
+            if current_wide:
+                bytes_per_character = 2
+            else:
+                bytes_per_character = 1
             take = min(remaining, available // bytes_per_character)
             if take == 0:
                 self.segment_index += 1
@@ -284,8 +297,14 @@ def parse_shared_strings(segments: list[bytes]) -> list[str]:
         wide = bool(flags & 0x01)
         has_rich_text = bool(flags & 0x08)
         has_extended_data = bool(flags & 0x04)
-        rich_run_count = struct.unpack("<H", reader.read_raw(2))[0] if has_rich_text else 0
-        extended_length = struct.unpack("<I", reader.read_raw(4))[0] if has_extended_data else 0
+        if has_rich_text:
+            rich_run_count = struct.unpack("<H", reader.read_raw(2))[0]
+        else:
+            rich_run_count = 0
+        if has_extended_data:
+            extended_length = struct.unpack("<I", reader.read_raw(4))[0]
+        else:
+            extended_length = 0
 
         value = reader.read_characters(character_count, wide)
         if rich_run_count:
@@ -328,7 +347,10 @@ def read_xls_rows(path: Path) -> list[list[Any]]:
 
     # Transaction data are stored in the first worksheet.
     start = sheet_positions[0][0]
-    end = sheet_positions[1][0] if len(sheet_positions) > 1 else len(workbook)
+    if len(sheet_positions) > 1:
+        end = sheet_positions[1][0]
+    else:
+        end = len(workbook)
     cells: dict[tuple[int, int], Any] = {}
 
     for _offset, record_id, payload in iter_biff_records(workbook, start, end):
@@ -416,7 +438,9 @@ def extract_transactions(rows: list[list[Any]], platform: str) -> list[Transacti
 
         def get_value(header: str) -> Any:
             column = header_map[header]
-            return row[column] if column < len(row) else None
+            if column < len(row):
+                return row[column]
+            return None
 
         trade_time = get_value("交易时间")
         raw_amount = get_value("交易金额")
@@ -431,7 +455,10 @@ def extract_transactions(rows: list[list[Any]], platform: str) -> list[Transacti
         except ImportErrorWithMessage as exc:
             raise ImportErrorWithMessage(f"第 {row_index + 1} 行金额无效，请先修正源数据") from exc
 
-        transaction_type = "income" if signed_amount >= 0 else "expense"
+        if signed_amount >= 0:
+            transaction_type = "income"
+        else:
+            transaction_type = "expense"
         transactions.append(
             Transaction(
                 source_row=row_index + 1,  # Excel row numbers are one-based.
@@ -572,7 +599,10 @@ class FinanceHttpClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ImportErrorWithMessage(f"{operation}接口没有返回有效 JSON") from exc
         if not isinstance(result, dict) or result.get("status") != "success":
-            message = result.get("message") if isinstance(result, dict) else None
+            if isinstance(result, dict):
+                message = result.get("message")
+            else:
+                message = None
             raise ImportErrorWithMessage(message or f"{operation}接口没有确认成功")
         return result
 

@@ -48,7 +48,10 @@ final class AtomicReplicationPermit implements AtomicFinanceTransactions.Authori
         String value = properties.getProperty(key);
         if (value == null) value = System.getProperty(system);
         if (value == null) value = System.getenv(environment);
-        return value == null ? "" : value.trim();
+        if (value == null) {
+            return "";
+        }
+        return value.trim();
     }
 
     private HttpURLConnection connect(URI uri, String method) throws Exception {

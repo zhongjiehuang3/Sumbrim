@@ -45,7 +45,9 @@ def exact_rate(value):
         rounded = parsed.quantize(Decimal("0.01"))
         if parsed != rounded:
             raise ValueError("Rate has more than two decimal places")
-        return rounded if rounded else Decimal("0.00")
+        if rounded:
+            return rounded
+        return Decimal("0.00")
     except InvalidOperation as error:
         raise ValueError("Invalid decimal inflation rate") from error
 
@@ -121,7 +123,10 @@ def expand_existing(rows, source=None, conflicts=None):
 def compact(monthly):
     spans = []
     for (currency, date), value in sorted(monthly.items()):
-        previous = spans[-1] if spans else None
+        if spans:
+            previous = spans[-1]
+        else:
+            previous = None
         if (
             previous
             and previous["VARIOUS_CURRENCIES"] == currency
@@ -330,7 +335,10 @@ def claim_id(cursor, links):
         interval = cursor.fetchone()
         if point is None and interval is None:
             break
-        first = interval["FIRST_ID"] if interval else None
+        if interval:
+            first = interval["FIRST_ID"]
+        else:
+            first = None
         identifier = min(value for value in (point, first) if value is not None)
         if not 0 < identifier <= MAX_ID or (interval and not first <= interval["LAST_ID"] <= MAX_ID):
             raise ValueError("Invalid recovered inflation ID interval")

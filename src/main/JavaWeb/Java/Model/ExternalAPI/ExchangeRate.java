@@ -95,7 +95,10 @@ public class ExchangeRate {
                         "sumbrim.exchangeRate.cache", System.getenv("SUMBRIM_EXCHANGE_RATE_CACHE"));
         if (configured != null && !configured.isBlank()) return Path.of(configured);
         String base = System.getProperty("catalina.base");
-        return base == null ? null : Path.of(base, "work", "sumbrim-exchange-rates.json");
+        if (base == null) {
+            return null;
+        }
+        return Path.of(base, "work", "sumbrim-exchange-rates.json");
     }
 
     static Map<String, Double> validatedRates(JSONObject values) {

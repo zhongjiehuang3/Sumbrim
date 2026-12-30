@@ -14,7 +14,10 @@ public final class DeletionResultCapability {
     static String base(String session) {
         if (session == null || !session.matches("[A-Za-z0-9_-]{16,256}(?:\\.n[12])?")) return null;
         int route = session.indexOf('.');
-        return route < 0 ? session : session.substring(0, route);
+        if (route < 0) {
+            return session;
+        }
+        return session.substring(0, route);
     }
 
     public static String cookie(HttpServletRequest request, boolean requireAuthenticatedSession) {

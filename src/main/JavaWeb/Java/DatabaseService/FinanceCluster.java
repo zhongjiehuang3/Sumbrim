@@ -54,7 +54,10 @@ public final class FinanceCluster implements AutoCloseable {
     private static String setting(String key, String env, String fallback) {
         String value = System.getProperty(key);
         if (value == null) value = System.getenv(env);
-        return value == null || value.isBlank() ? fallback : value;
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        return value;
     }
 
     public static FinanceCluster get() {
@@ -359,7 +362,10 @@ public final class FinanceCluster implements AutoCloseable {
 
     public String durabilityMode() throws SQLException {
         if (closing) throw new SQLException("Finance is closing");
-        return atomic == null ? "legacy" : atomic.durabilityMode();
+        if (atomic == null) {
+            return "legacy";
+        }
+        return atomic.durabilityMode();
     }
 
     public boolean atomicMode() {
@@ -886,7 +892,10 @@ public final class FinanceCluster implements AutoCloseable {
             ClusterAvailability.requireReady();
             JSONObject result = atomic.deletedUserStatus(actor, operation.toLowerCase(Locale.ROOT));
             ClusterAvailability.requireReady();
-            return result.optBoolean("notDeleted", false) ? null : result;
+            if (result.optBoolean("notDeleted", false)) {
+                return null;
+            }
+            return result;
         }
     }
 

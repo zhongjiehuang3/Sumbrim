@@ -46,7 +46,10 @@ final class InflationLog {
             stmt.setString(1, DONE);
             if (!completedOnly) stmt.setString(2, CLAIM);
             try (var rows = stmt.executeQuery()) {
-                return rows.next() ? new JSONObject(rows.getString(1)) : new JSONObject();
+                if (rows.next()) {
+                    return new JSONObject(rows.getString(1));
+                }
+                return new JSONObject();
             }
         }
     }

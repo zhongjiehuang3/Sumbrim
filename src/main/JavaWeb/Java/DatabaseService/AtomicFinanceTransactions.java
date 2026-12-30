@@ -1063,7 +1063,10 @@ final class AtomicFinanceTransactions {
                                     .put("state", "committed")
                                     .put("result", terminal);
                         });
-        return confirmed.optBoolean("unavailable", false) ? null : confirmed;
+        if (confirmed.optBoolean("unavailable", false)) {
+            return null;
+        }
+        return confirmed;
     }
 
     private static JSONObject status(Connection database, Model.User user, String operation)

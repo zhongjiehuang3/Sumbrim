@@ -20,6 +20,9 @@ public class DateFormat {
     }
 
     public static java.lang.String setToString(java.util.Date date) {
-        return date != null ? simpleDateFormatThreadLocal.get().format(date) : null;
+        if (date != null) {
+            return simpleDateFormatThreadLocal.get().format(date);
+        }
+        return null;
     }
 }
