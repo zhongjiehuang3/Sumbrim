@@ -582,13 +582,12 @@ http {{
         default 1;
         ~*(?:bot|crawler|spider|slurp|bingpreview|headlesschrome|uptimerobot) 0;
     }}
+    # Keep the traffic wire format without transferring client addresses.
     map "$portfolio_visitor_path:$portfolio_visitor_agent" $portfolio_visitor_eligible {{
         default 0;
-        "1:1" 1;
     }}
     map $portfolio_visitor_eligible $portfolio_visitor_address {{
         default "-";
-        1 $remote_addr;
     }}
     log_format four_response_durability escape=json '{{"time":"$time_iso8601","application":"$four_audit_application","host":"$server_name","status":"$status","responseDurability":"$four_audit_durability"}}';
     log_format portfolio_traffic escape=json '{{"time":"$time_iso8601","application":"$portfolio_traffic_application","trafficVersion":3,"monitorProbe":$portfolio_traffic_probe,"visitorEligible":$portfolio_visitor_eligible,"remoteAddr":"$portfolio_visitor_address"}}';

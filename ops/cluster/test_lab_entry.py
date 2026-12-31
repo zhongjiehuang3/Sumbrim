@@ -258,7 +258,10 @@ class EntryTest(unittest.TestCase):
         self.assertEqual(traffic_fields['trafficVersion'], 3)
         self.assertEqual(traffic_fields['remoteAddr'], '$portfolio_visitor_address')
         self.assertIn('map $portfolio_visitor_eligible $portfolio_visitor_address {', text)
-        self.assertIn('        1 $remote_addr;', text)
+        section = text.split('$portfolio_visitor_eligible {', 1)[1].split('log_format', 1)[0]
+        self.assertNotIn('$remote_addr', section)
+        self.assertNotIn('"1:1" 1;', section)
+        self.assertIn('default "-";', section)
         self.assertNotIn('$http_x_forwarded_for', traffic)
         self.assertIn('~^/api/portfolio-(?:metrics|history|visitors)/ 0;', text)
         self.assertIn('~*(?:bot|crawler|spider|slurp|bingpreview|headlesschrome|uptimerobot) 0;', text)
