@@ -90,3 +90,7 @@ Open Financial Report after signing in. The purchasing-power estimate uses the a
 ## Identifier reuse
 
 See [identifier reuse policy](docs/identifier-reuse.md) for the current safe numeric-ID scope, transaction and generation requirements, and identifiers that must not be recycled.
+
+## Release and recovery
+
+Keep `sumbrim.war` and the Maven coordinate `current`. Record the Git commit, UTC deployment time and package digest. Keep the database and configuration in dated, off-host recovery copies. Check a restore in isolation before retiring a previous copy.

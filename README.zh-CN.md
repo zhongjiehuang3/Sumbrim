@@ -90,3 +90,7 @@ Python 账单导入器按银行账户组织在 `src/main/Python` 下。凭据、
 ## 标识符复用
 
 [标识符复用规则](docs/identifier-reuse.zh-CN.md)列出可安全复用的数字 ID、事务和代次要求，以及禁止回收的标识符。
+
+## 发布与恢复
+
+保留 `sumbrim.war` 和 Maven 的 `current`。发布时记录 Git 提交、UTC 时间和包摘要。数据库和配置按时间保存到服务器外。在隔离环境试恢复，再替换先前的备份。
