@@ -21,7 +21,9 @@ from urllib.parse import urlparse
 TABLE = "ANNUAL_INFLATION_RATES_IN_VARIOUS_CURRENCIES"
 RECORDER = "ID_RECORDER_" + TABLE
 MAX_ID = 2147483647
-CATALOG = json.loads((Path(__file__).resolve().parent / "data/sources.json").read_text(encoding="utf-8"))
+CATALOG = json.loads(
+    (Path(__file__).resolve().parent / "data/sources.json").read_text(encoding="utf-8")
+)
 SOURCES = CATALOG["series"]
 
 
@@ -61,7 +63,11 @@ def load_csv(path):
             if date.isoformat() != row["date"] or date > dt.date.today():
                 raise ValueError("Expected a non-future reference month on its 15th day")
             period = row["date"][:7]
-            parts = [part for part in SOURCES.get(currency, []) if part["start"] <= period <= part["end"]]
+            parts = [
+                part
+                for part in SOURCES.get(currency, [])
+                if part["start"] <= period <= part["end"]
+            ]
             if len(parts) != 1 or period in CATALOG["gaps"].get(currency, []):
                 raise ValueError("Unknown currency, unsupported month or documented gap")
             if (
@@ -150,7 +156,12 @@ def plan(rows, source):
     existing_conflicts = []
     existing = expand_existing(rows, source, existing_conflicts)
     conflicts = [
-        {"currency": key[0], "date": str(key[1]), "old_rate": str(existing[key]), "source_rate": str(value)}
+        {
+            "currency": key[0],
+            "date": str(key[1]),
+            "old_rate": str(existing[key]),
+            "source_rate": str(value),
+        }
         for key, value in sorted(source.items())
         if key in existing and existing[key] != value
     ]
@@ -375,16 +386,24 @@ def apply(cursor, rows, spans, links):
     for row in removed:
         # Referenced rows must not trigger an implicit cascading deletion in an unfamiliar schema.
         for table, column in links:
-            cursor.execute(f"SELECT `{column}` FROM `{table}` WHERE `{column}`=%s LIMIT 1", (row["ID"],))
+            cursor.execute(
+                f"SELECT `{column}` FROM `{table}` WHERE `{column}`=%s LIMIT 1",
+                (row["ID"],),
+            )
             if cursor.fetchone():
                 raise ValueError("A referenced inflation interval cannot be removed")
-        cursor.execute(f"DELETE FROM {TABLE} WHERE ID=%s AND GENERATION=%s", (row["ID"], row["GENERATION"]))
+        cursor.execute(
+            f"DELETE FROM {TABLE} WHERE ID=%s AND GENERATION=%s",
+            (row["ID"], row["GENERATION"]),
+        )
         if cursor.rowcount != 1:
             raise ValueError("Inflation row changed during import")
         recycle_id(cursor, row["ID"], links)
+
     for row in updated:
         cursor.execute(
-            f"UPDATE {TABLE} SET AIR_IN_VARIOUS_CURRENCIES=%s,VARIOUS_CURRENCIES=%s,DATE=%s,OBSERVED_THROUGH=%s WHERE ID=%s AND GENERATION=%s",
+            f"UPDATE {TABLE} SET AIR_IN_VARIOUS_CURRENCIES=%s,VARIOUS_CURRENCIES=%s,"
+            "DATE=%s,OBSERVED_THROUGH=%s WHERE ID=%s AND GENERATION=%s",
             (
                 row["AIR_IN_VARIOUS_CURRENCIES"],
                 row["VARIOUS_CURRENCIES"],
@@ -396,10 +415,13 @@ def apply(cursor, rows, spans, links):
         )
         if cursor.rowcount != 1:
             raise ValueError("Inflation row changed during import")
+
     for row in inserted:
         identifier = claim_id(cursor, links)
         cursor.execute(
-            f"INSERT INTO {TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,GENERATION) VALUES (%s,%s,%s,%s,%s,%s)",
+            f"INSERT INTO {TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,"
+            "DATE,OBSERVED_THROUGH,GENERATION) "
+            "VALUES (%s,%s,%s,%s,%s,%s)",
             (
                 identifier,
                 row["AIR_IN_VARIOUS_CURRENCIES"],
@@ -500,13 +522,17 @@ def import_observations(
             verified = read_rows(cursor, columns)
             if expand_existing(verified) != {**expand_existing(rows, source), **source}:
                 raise ValueError("Post-write monthly read-back differs; transaction will be rolled back")
-            if len(verified) != len(spans) or len({row["GENERATION"] for row in verified}) != len(verified):
+            if (
+                len(verified) != len(spans)
+                or len({row["GENERATION"] for row in verified}) != len(verified)
+            ):
                 raise ValueError("Post-write inflation identities differ; transaction will be rolled back")
             cursor.execute(f"SELECT A.ID FROM {TABLE} A JOIN {RECORDER} R ON R.TABLE_ID=A.ID LIMIT 1")
             if cursor.fetchone():
                 raise ValueError("An occupied inflation ID is incorrectly marked reusable")
             cursor.execute(
-                f"SELECT A.ID FROM {TABLE} A JOIN ID_RECOVERY_RANGES R ON R.TABLE_NAME=%s AND A.ID BETWEEN R.FIRST_ID AND R.LAST_ID LIMIT 1",
+                f"SELECT A.ID FROM {TABLE} A JOIN ID_RECOVERY_RANGES R "
+                "ON R.TABLE_NAME=%s AND A.ID BETWEEN R.FIRST_ID AND R.LAST_ID LIMIT 1",
                 (TABLE,),
             )
             if cursor.fetchone():

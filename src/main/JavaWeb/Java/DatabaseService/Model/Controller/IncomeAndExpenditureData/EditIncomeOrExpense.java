@@ -1,6 +1,7 @@
 package DatabaseService.Model.Controller.IncomeAndExpenditureData;
 
 import DatabaseService.DatabaseInit;
+import Model.Tools.Computing;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -67,7 +68,7 @@ public class EditIncomeOrExpense extends DatabaseInit {
                 if (target.databaseId == old.databaseId
                         && target.id == old.id
                         && target.investment == old.investment) target = old;
-                if (Model.Tools.Computing.toMinorUnits(oldAmount) != 0)
+                if (Computing.toMinorUnits(oldAmount) != 0)
                     CommonFunctionsNonDatabaseAbstraction.change(old, oldType, oldAmount, true);
                 CommonFunctionsNonDatabaseAbstraction.change(target, type, normalized, false);
                 CommonFunctionsNonDatabaseAbstraction.save(connection, old);

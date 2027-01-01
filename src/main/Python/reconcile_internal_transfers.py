@@ -170,7 +170,9 @@ def ownership_evidence(outgoing, incoming, identities):
         or not incoming["source_pdf_verified"]
     ):
         return None
-    if any(number in a for number in right["numbers"]) and any(number in b for number in left["numbers"]):
+    if any(number in a for number in right["numbers"]) and any(
+        number in b for number in left["numbers"]
+    ):
         return "reciprocal_account_references"
 
     def self_name(text):
@@ -179,7 +181,11 @@ def ownership_evidence(outgoing, incoming, identities):
             for first, last in left["names"]
         )
 
-    if self_name(a) and self_name(b) and any(word in a + b for word in ("transfer", "tfr", "remittence")):
+    if (
+        self_name(a)
+        and self_name(b)
+        and any(word in a + b for word in ("transfer", "tfr", "remittence"))
+    ):
         return "reciprocal_owner_name_transfer_references"
     return None
 
@@ -202,6 +208,8 @@ def pair_rows(rows, identities):
             if evidence:
                 adjacency[outgoing["id"]].append(pair)
                 adjacency[other["id"]].append(pair)
+
+    # Accept a pair only if neither leg has another supported match.
     for candidate in candidates:
         if (
             candidate["evidence"]
@@ -285,7 +293,8 @@ def main():
             missing_source_occurrences=sum((original - stored).values()),
             additional_live_occurrences_retained=sum((stored - original).values()),
             pairs_with_unique_live_legs=sum(
-                all(stored[key(pair[side])] == 1 for side in ("outgoing", "incoming")) for pair in matches
+                all(stored[key(pair[side])] == 1 for side in ("outgoing", "incoming"))
+                for pair in matches
             ),
             earliest=min(row["date"] for row in live),
             latest=max(row["date"] for row in live),
@@ -300,11 +309,18 @@ def main():
             },
         )
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "source-audit-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
+    (args.output / "source-audit-summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2)
+    )
     plan = args.output / "private-transfer-plan.json"
     plan.write_text(
         json.dumps(
-            dict(schema_version=1, pairs=matches, review=review, unpaired_transfer_intent=unmatched_intent),
+            dict(
+                schema_version=1,
+                pairs=matches,
+                review=review,
+                unpaired_transfer_intent=unmatched_intent,
+            ),
             ensure_ascii=False,
             indent=2,
         )

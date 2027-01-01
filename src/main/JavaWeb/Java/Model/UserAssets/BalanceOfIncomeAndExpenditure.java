@@ -1,6 +1,7 @@
 package Model.UserAssets;
 
 import Model.Tools.Computing;
+import java.util.Date;
 
 public class BalanceOfIncomeAndExpenditure {
 
@@ -14,59 +15,59 @@ public class BalanceOfIncomeAndExpenditure {
         this.ID = ID;
     }
 
-    private java.lang.String type = null,
-            platform = null,
-            name = null,
-            amount = null,
-            currency = null;
+    private String type = null;
+    private String platform = null;
+    private String name = null;
+    private String amount = null;
+    private String currency = null;
 
-    public java.lang.String getType() {
+    public String getType() {
         return type;
     }
 
-    public java.lang.String getPlatform() {
+    public String getPlatform() {
         return platform;
     }
 
-    public java.lang.String getName() {
+    public String getName() {
         return name;
     }
 
-    public java.lang.String getAmount() {
+    public String getAmount() {
         return amount;
     }
 
-    public java.lang.String getCurrency() {
+    public String getCurrency() {
         return currency;
     }
 
-    public void setType(java.lang.String type) {
+    public void setType(String type) {
         this.type = type;
     }
 
-    public void setPlatform(java.lang.String platform) {
+    public void setPlatform(String platform) {
         this.platform = platform;
     }
 
-    public void setName(java.lang.String name) {
+    public void setName(String name) {
         this.name = name;
     }
 
-    public void setAmount(java.lang.String amount) {
+    public void setAmount(String amount) {
         this.amount = Computing.normalizeStored(amount);
     }
 
-    public void setCurrency(java.lang.String currency) {
+    public void setCurrency(String currency) {
         this.currency = currency;
     }
 
-    private java.util.Date date = null;
+    private Date date = null;
 
-    public java.util.Date getDate() {
+    public Date getDate() {
         return date;
     }
 
-    public void setDate(java.util.Date date) {
+    public void setDate(Date date) {
         this.date = date;
     }
 

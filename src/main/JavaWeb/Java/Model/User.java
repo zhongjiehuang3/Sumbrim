@@ -69,26 +69,26 @@ public class User implements java.io.Serializable {
         this.generation = generation;
     }
 
-    private java.lang.String forename = null, surname = null, emailAddress = null;
-    private volatile java.lang.String currencyCurrentChosen = "GBP";
+    private String forename = null, surname = null, emailAddress = null;
+    private volatile String currencyCurrentChosen = "GBP";
 
     public int getId() {
         return id;
     }
 
-    public java.lang.String getForename() {
+    public String getForename() {
         return forename;
     }
 
-    public java.lang.String getSurname() {
+    public String getSurname() {
         return surname;
     }
 
-    public java.lang.String getEmailAddress() {
+    public String getEmailAddress() {
         return emailAddress;
     }
 
-    public java.lang.String getCurrencyCurrentChosen() {
+    public String getCurrencyCurrentChosen() {
         return currencyCurrentChosen;
     }
 
@@ -96,37 +96,37 @@ public class User implements java.io.Serializable {
         this.id = id;
     }
 
-    public void setForename(java.lang.String forename) {
+    public void setForename(String forename) {
         this.forename = forename;
     }
 
-    public void setSurname(java.lang.String surname) {
+    public void setSurname(String surname) {
         this.surname = surname;
     }
 
-    public void setEmailAddress(java.lang.String emailAddress) {
+    public void setEmailAddress(String emailAddress) {
         this.emailAddress = emailAddress;
     }
 
-    public void setCurrencyCurrentChosen(java.lang.String currencyCurrentChosen) {
+    public void setCurrencyCurrentChosen(String currencyCurrentChosen) {
         this.currencyCurrentChosen = currencyCurrentChosen;
     }
 
-    private java.lang.String[] currencies = null, platforms = null;
+    private String[] currencies = null, platforms = null;
 
-    public java.lang.String[] getCurrencies() {
+    public String[] getCurrencies() {
         return currencies;
     }
 
-    public java.lang.String[] getPlatforms() {
+    public String[] getPlatforms() {
         return platforms;
     }
 
-    public void setCurrencies(java.lang.String[] currencies) {
+    public void setCurrencies(String[] currencies) {
         this.currencies = currencies;
     }
 
-    public void setPlatforms(java.lang.String[] platforms) {
+    public void setPlatforms(String[] platforms) {
         this.platforms = platforms;
     }
 

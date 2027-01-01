@@ -13,6 +13,7 @@ const loaders =
     segment('    async function bootstrapData(', '    async function renderPage(') +
     segment('    function samePageSnapshot(', '    async function loadReport(');
 const epoch = '11111111-1111-4111-8111-111111111111';
+
 function setup() {
     const state = {
         user: { generation: '22222222-2222-4222-8222-222222222222' },
@@ -64,6 +65,7 @@ function setup() {
         malformed: () => (malformed = true),
     };
 }
+
 test('overview performs one read, caches one revision and never retokens an existing form', async () => {
     const f = setup();
     await f.api.bootstrapData();
@@ -82,6 +84,7 @@ test('overview performs one read, caches one revision and never retokens an exis
     assert.equal(snapshots.get(f.state.report), epoch + ':1');
     assert.equal(snapshots.attach({}, form).expectedDataRevision, epoch + ':0');
 });
+
 test('assets use one transaction bundle for filtered rows and report with inherited snapshot', async () => {
     const f = setup();
     f.state.assetSearch = 'cash';
@@ -98,6 +101,7 @@ test('assets use one transaction bundle for filtered rows and report with inheri
     assert.equal(f.calls.length, 2);
     assert.equal(f.calls[1].input.assets.page, 2);
 });
+
 test('transactions request all three components once and reject mixed cached revisions', async () => {
     const f = setup();
     f.state.txPage = 3;
@@ -114,6 +118,7 @@ test('transactions request all three components once and reject mixed cached rev
     await f.api.loadTransactionsPage();
     assert.equal(f.calls.length, 2);
 });
+
 test('malformed component responses do not partially replace page caches', async () => {
     const f = setup();
     f.malformed();
@@ -163,6 +168,7 @@ function pageHistory() {
             ),
     };
 }
+
 test('recent filters retain their snapshot and expire on refresh, revision, mutation, timeout and session change', async () => {
     const f = pageHistory();
     const a = await f.load(1);
@@ -188,6 +194,7 @@ test('recent filters retain their snapshot and expire on refresh, revision, muta
     for (let page = 2; page <= 15; page++) await f.load(page);
     assert.equal(f.context.recentPages.size, 8);
 });
+
 test('rapid navigation shares a request but discards the obsolete render and invalidated results', async () => {
     const f = pageHistory(),
         old = f.load(1);
@@ -204,18 +211,31 @@ test('rapid navigation shares a request but discards the obsolete render and inv
 
 test('inflation source status distinguishes delayed, paused, historical and current checks in both languages', () => {
     const render = segment('    function sourceLink(', '    function showInflationSources(');
-    const state = {lang: 'en'};
-    const context = {state, esc: String, attr: String};
+    const state = { lang: 'en' };
+    const context = { state, esc: String, attr: String };
     vm.runInNewContext(render, context);
-    const update = {id: 'singstat', currency: 'SGD', state: 'checked',
-        from: '1962-01', through: '2026-10', checked: '2026-12-19T00:00:00Z',
-        url: 'https://tablebuilder.singstat.gov.sg/api/table/tabledata/M213781'};
-    const info = {series: {SGD: update, BIS_CN: {currency: 'CNY', id: 'bis-cpi', state: 'unavailable'}}};
+    const update = {
+        id: 'singstat',
+        currency: 'SGD',
+        state: 'checked',
+        from: '1962-01',
+        through: '2026-10',
+        checked: '2026-12-19T00:00:00Z',
+        url: 'https://tablebuilder.singstat.gov.sg/api/table/tabledata/M213781',
+    };
+    const info = {
+        series: {
+            SGD: update,
+            BIS_CN: { currency: 'CNY', id: 'bis-cpi', state: 'unavailable' },
+        },
+    };
+
     const english = context.inflationVerification('SGD', info);
     assert.match(english, /Accessed 2026-12-19/);
     assert.match(english, /data.gov.sg\/open-data-licence/);
     assert.doesNotMatch(english, /paused/);
     assert.match(context.inflationVerification('CHF', info), /paused/);
+
     state.lang = 'zh';
     assert.match(context.inflationVerification('CNY', info), /暂停自动更新.*未能核查/);
     update.state = 'lagging';

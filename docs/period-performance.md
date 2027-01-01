@@ -8,19 +8,26 @@ Sign in and open **Financial Report** to see the purchasing-power estimate. The 
 
 The report covers 12 completed months. If inflation observations for the currencies held in the latest completed month end at different times, the period ends at the earliest available cutoff among those currencies. Each account contributes from its recorded opening date through its recorded closing date or the end of the period.
 
-Cash exposure is estimated by reversing recorded inflows and outflows from the recorded balance. Investment exposure uses cumulative contributions less withdrawals, with a floor of zero. Ledger transfers change the exposure of each participating account from the day after posting. A balance edit without a corresponding transaction can affect the estimated cash balance for earlier dates.
+- For cash accounts, reverse recorded inflows and outflows from the recorded balance. A balance edit without a corresponding transaction can affect estimates for earlier dates.
+- For investments, subtract cumulative withdrawals from contributions and use zero if the result is negative.
+- Transfers affect each account from the day after posting.
 
-Each month's stored year-over-year inflation rate is prorated over the days that the estimated balance was held. The application adds the inflation allowance in each native currency and converts the result using the financial report's reference rates. This is an estimate of the inflation allowance on recorded capital. The period result is unavailable if an inflation observation required for the calculation is missing.
+### Inflation allowance
+
+For each currency and month, sum the daily balances in minor units. Multiply that sum by the month's year-on-year inflation percentage, divide by 100 and divide by the number of days in that calendar year (365 or 366). A missing rate for a nonzero monthly balance sum makes the estimate unavailable.
+
+Sum the allowances for each native currency before rounding to the nearest minor unit. Convert each rounded subtotal at the report's reference rate, round to the nearest reporting-currency minor unit and add the results. Both steps round ties away from zero.
 
 ## Saved period reports
 
-Previously saved reports remain available for viewing, export and deletion.
+Previously saved reports remain available for viewing, export and deletion. Their calculation uses dated reference rates for foreign-currency values. The ordinary cash-flow overview uses report-time reference rates and labels that basis separately.
 
-- Nominal profit is closing value less opening value and net external flows.
-- The preservation target restates opening value and signed cash flows at the closing month's purchasing power using CPI index ratios.
-- Money-weighted return is a dated IRR for the report period. Cash-flow series with multiple sign changes are shown as unavailable.
-- Time-weighted return uses end-of-day external flows and geometrically links returns between recorded valuations. The closing value includes closing-day flows.
-- Both rates are nominal and non-annualized. The ordinary cash-flow overview uses report-time reference rates and labels that basis separately.
+- **Nominal profit** equals closing value minus opening value minus net external inflows.
+- **Preservation target** restates the opening value and each month's signed external flows in closing-month purchasing power. Multiply each amount by the closing month's CPI and divide by the CPI for that amount's month. CPI values must be positive. Missing required indices give `MISSING_CPI`.
+- **Money-weighted return** is the dated internal rate of return for the period. The result is unavailable if the nonzero cash flows never change sign or change sign more than once.
+- **Time-weighted return** compounds returns between valuations, with external flows recorded at the end of the day. The closing value includes closing-day flows. A zero or negative starting value for a subperiod gives `INVALID_CAPITAL`.
+
+Amounts use two decimal places. Both returns are nominal, non-annualized percentages with four decimal places. The report rounds half away from zero (`HALF_UP`).
 
 ## Deployment
 

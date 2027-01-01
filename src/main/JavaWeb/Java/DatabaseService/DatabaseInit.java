@@ -1,17 +1,18 @@
 package DatabaseService;
 
+import Model.Tools.Computing;
 import com.mysql.cj.jdbc.AbandonedConnectionCleanupThread;
-import javax.naming.InitialContext;
-import javax.naming.NamingException;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
 
 /** Shared connection utilities; each operation owns its connection and transaction. */
 @WebListener
@@ -540,15 +541,15 @@ public class DatabaseInit implements ServletContextListener {
     }
 
     protected static String databaseAmount(String amount) {
-        String normalized = Model.Tools.Computing.normalize(amount);
+        String normalized = Computing.normalize(amount);
         if (normalized.length() > 15)
             throw new IllegalArgumentException("Amount exceeds the existing column capacity.");
         return normalized;
     }
 
     protected static String decimalAmount(String amount) {
-        String normalized = Model.Tools.Computing.normalize(amount);
-        long minor = Model.Tools.Computing.toMinorUnits(normalized);
+        String normalized = Computing.normalize(amount);
+        long minor = Computing.toMinorUnits(normalized);
         if (minor < -999999999999L || minor > 999999999999L) {
             throw new IllegalArgumentException(
                     "Amount exceeds the existing decimal column capacity.");

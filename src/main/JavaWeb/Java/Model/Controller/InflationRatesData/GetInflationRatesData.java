@@ -6,7 +6,7 @@ public class GetInflationRatesData {
 
         private int ID;
         private double annualInflationRate;
-        private java.lang.String currency, date;
+        private String currency, date;
 
         public int getID() {
             return ID;
@@ -16,11 +16,11 @@ public class GetInflationRatesData {
             return annualInflationRate;
         }
 
-        public java.lang.String getCurrency() {
+        public String getCurrency() {
             return currency;
         }
 
-        public java.lang.String getDate() {
+        public String getDate() {
             return date;
         }
 
@@ -32,11 +32,11 @@ public class GetInflationRatesData {
             this.annualInflationRate = annualInflationRate;
         }
 
-        public void setCurrency(java.lang.String currency) {
+        public void setCurrency(String currency) {
             this.currency = currency;
         }
 
-        public void setDate(java.lang.String date) {
+        public void setDate(String date) {
             this.date = date;
         }
     }

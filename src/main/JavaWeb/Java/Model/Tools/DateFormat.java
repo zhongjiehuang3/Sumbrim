@@ -1,27 +1,28 @@
 package Model.Tools;
 
 import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class DateFormat {
 
-    private static final ThreadLocal<SimpleDateFormat> simpleDateFormatThreadLocal =
+    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT =
             ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd"));
 
-    public static java.util.Date setDate(java.lang.String date) {
+    public static Date setDate(String date) {
         if (date == null || date.trim().isEmpty()) {
             return null;
         }
         try {
-            return simpleDateFormatThreadLocal.get().parse(date);
+            return DATE_FORMAT.get().parse(date);
         } catch (Exception exception) {
             System.out.println(exception.getMessage() + " (Model/Tools/DateFormate.java)");
         }
         return null;
     }
 
-    public static java.lang.String setToString(java.util.Date date) {
+    public static String setToString(Date date) {
         if (date != null) {
-            return simpleDateFormatThreadLocal.get().format(date);
+            return DATE_FORMAT.get().format(date);
         }
         return null;
     }

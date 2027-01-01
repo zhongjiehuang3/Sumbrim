@@ -7,18 +7,18 @@ public class EditAsset {
     public static boolean editInvestmentAsset(
             int userID,
             int id,
-            java.lang.String investmentPlatform,
-            java.lang.String investmentType,
-            java.lang.String riskType,
-            java.lang.String investmentAmount,
-            java.lang.String cashWithdrawal,
-            java.lang.String buyInAmount,
-            java.lang.String amountSold,
-            java.lang.String managementFee,
-            java.lang.String handlingFee,
-            java.lang.String realTimeAmount,
-            java.lang.String initialEarnings,
-            java.lang.String currency) {
+            String investmentPlatform,
+            String investmentType,
+            String riskType,
+            String investmentAmount,
+            String cashWithdrawal,
+            String buyInAmount,
+            String amountSold,
+            String managementFee,
+            String handlingFee,
+            String realTimeAmount,
+            String initialEarnings,
+            String currency) {
         investmentAmount = Computing.normalize(investmentAmount);
         cashWithdrawal = Computing.normalize(cashWithdrawal);
         buyInAmount = Computing.normalize(buyInAmount);

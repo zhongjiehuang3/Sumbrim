@@ -1,5 +1,6 @@
 package DatabaseService.Model.Controller.AssetsData.InvestmentAsset;
 
+import Controller.AssetsData.InvestmentAsset.AddAsset.Command;
 import DatabaseService.DatabaseInit;
 import DatabaseService.Model.Controller.AssetsData.CommonFunctions;
 import java.sql.Connection;
@@ -7,8 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 public class AddAsset extends DatabaseInit {
-    public static boolean addInvestmentAsset(
-            int userID, Controller.AssetsData.InvestmentAsset.AddAsset.Command command) {
+    public static boolean addInvestmentAsset(int userID, Command command) {
         String[] amounts = {
             databaseAmount(command.getInvestmentAmount()),
             databaseAmount(command.getCashWithdrawal()),
@@ -34,8 +34,12 @@ public class AddAsset extends DatabaseInit {
                     try (PreparedStatement statement =
                             connection.prepareStatement(
                                     "INSERT INTO ALL_INVESTMENT_ASSETS "
-                                            + "(ID, USER_ID, INVESTMENT_AMOUNT, CASH_WITHDRAWAL, MANAGEMENT_FEE, HANDLING_FEE, BUY_IN_AMOUNT, AMOUNT_SOLD, "
-                                            + "REAL_TIME_AMOUNT, INITIAL_EARNINGS, INVESTMENT_PLATFORM, RISK_TYPE, INVESTMENT_TYPE, CURRENCY, DATE) "
+                                            + "(ID, USER_ID, INVESTMENT_AMOUNT, CASH_WITHDRAWAL, "
+                                            + "MANAGEMENT_FEE, HANDLING_FEE, "
+                                            + "BUY_IN_AMOUNT, AMOUNT_SOLD, "
+                                            + "REAL_TIME_AMOUNT, INITIAL_EARNINGS, "
+                                            + "INVESTMENT_PLATFORM, RISK_TYPE, "
+                                            + "INVESTMENT_TYPE, CURRENCY, DATE) "
                                             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                         statement.setInt(1, id);
                         statement.setInt(2, userID);

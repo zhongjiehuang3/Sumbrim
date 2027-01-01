@@ -1,18 +1,18 @@
 package Model.Tools;
 
-import java.util.Calendar;
 import java.time.Year;
+import java.util.Calendar;
 
 // Shared clock values for all users.
 public class CurrentTime {
 
-    private static java.lang.String dayOfWeek = null, monthOfYear = null;
+    private static String dayOfWeek = null, monthOfYear = null;
 
-    public static java.lang.String getDayOfWeek() {
+    public static String getDayOfWeek() {
         return dayOfWeek;
     }
 
-    public static java.lang.String getMonthOfYear() {
+    public static String getMonthOfYear() {
         return monthOfYear;
     }
 
@@ -45,47 +45,47 @@ public class CurrentTime {
     public static void getCurrentTimeInformation() {
         Calendar calendar = Calendar.getInstance();
 
-        java.lang.String string1 = calendar.getTime().toString();
-        java.lang.String[] strings1 = string1.split(" ");
-        java.lang.String string2 = strings1[3];
-        java.lang.String[] strings2 = string2.split(":");
+        String timestamp = calendar.getTime().toString();
+        String[] dateParts = timestamp.split(" ");
+        String timeOfDay = dateParts[3];
+        String[] timeParts = timeOfDay.split(":");
 
-        dayOfWeek = strings1[0];
-        monthOfYear = strings1[1];
-        dateOfMonth = Integer.parseInt(strings1[2]);
-        hourOfDay = Integer.parseInt(strings2[0]);
-        minuteOfHour = Integer.parseInt(strings2[1]);
-        secondOfMinute = Integer.parseInt(strings2[2]);
-        year = Integer.parseInt(strings1[5]);
+        dayOfWeek = dateParts[0];
+        monthOfYear = dateParts[1];
+        dateOfMonth = Integer.parseInt(dateParts[2]);
+        hourOfDay = Integer.parseInt(timeParts[0]);
+        minuteOfHour = Integer.parseInt(timeParts[1]);
+        secondOfMinute = Integer.parseInt(timeParts[2]);
+        year = Integer.parseInt(dateParts[5]);
     }
 
     public static int calculatePositionInTheYearToday_value() {
         getCurrentTimeInformation();
 
-        int positionInTheYearToday = 0, daysInFeb;
+        int dayOfYear = 0, daysInFebruary;
 
         boolean isLeap = Year.of(CurrentTime.getYear()).isLeap();
         if (isLeap) {
-            daysInFeb = 29;
+            daysInFebruary = 29;
         } else {
-            daysInFeb = 28;
+            daysInFebruary = 28;
         }
 
         switch (monthOfYear) {
-            case "Jan" -> positionInTheYearToday = dateOfMonth;
-            case "Feb" -> positionInTheYearToday = 31 + dateOfMonth;
-            case "Mar" -> positionInTheYearToday = 31 + daysInFeb + dateOfMonth;
-            case "Apr" -> positionInTheYearToday = 62 + daysInFeb + dateOfMonth;
-            case "May" -> positionInTheYearToday = 92 + daysInFeb + dateOfMonth;
-            case "Jun" -> positionInTheYearToday = 123 + daysInFeb + dateOfMonth;
-            case "Jul" -> positionInTheYearToday = 153 + daysInFeb + dateOfMonth;
-            case "Aug" -> positionInTheYearToday = 184 + daysInFeb + dateOfMonth;
-            case "Sep" -> positionInTheYearToday = 215 + daysInFeb + dateOfMonth;
-            case "Oct" -> positionInTheYearToday = 245 + daysInFeb + dateOfMonth;
-            case "Nov" -> positionInTheYearToday = 276 + daysInFeb + dateOfMonth;
-            case "Dec" -> positionInTheYearToday = 306 + daysInFeb + dateOfMonth;
+            case "Jan" -> dayOfYear = dateOfMonth;
+            case "Feb" -> dayOfYear = 31 + dateOfMonth;
+            case "Mar" -> dayOfYear = 31 + daysInFebruary + dateOfMonth;
+            case "Apr" -> dayOfYear = 62 + daysInFebruary + dateOfMonth;
+            case "May" -> dayOfYear = 92 + daysInFebruary + dateOfMonth;
+            case "Jun" -> dayOfYear = 123 + daysInFebruary + dateOfMonth;
+            case "Jul" -> dayOfYear = 153 + daysInFebruary + dateOfMonth;
+            case "Aug" -> dayOfYear = 184 + daysInFebruary + dateOfMonth;
+            case "Sep" -> dayOfYear = 215 + daysInFebruary + dateOfMonth;
+            case "Oct" -> dayOfYear = 245 + daysInFebruary + dateOfMonth;
+            case "Nov" -> dayOfYear = 276 + daysInFebruary + dateOfMonth;
+            case "Dec" -> dayOfYear = 306 + daysInFebruary + dateOfMonth;
             default -> System.out.println("货币种类出现遗漏或数据错乱!");
         }
-        return positionInTheYearToday;
+        return dayOfYear;
     }
 }

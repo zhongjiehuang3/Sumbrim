@@ -19,7 +19,9 @@ SCRIPTS = [
 def isolated_client(script):
     tree = ast.parse(script.read_text(encoding="utf-8"))
     client_node = next(
-        node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "FinanceHttpClient"
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "FinanceHttpClient"
     )
     namespace = {
         "Any": object,
@@ -130,17 +132,26 @@ class ImporterPaginationTests(unittest.TestCase):
                     if path == "/getUserProfile":
                         body = {"id": 2, "userGeneration": generation}
                     elif path == "/getPlatforms":
-                        body = {"items": [{"name": "Cash", "generation": generation}], "hasNext": False}
+                        body = {
+                            "items": [{"name": "Cash", "generation": generation}],
+                            "hasNext": False,
+                        }
                     else:
                         raise AssertionError(path)
                     return 200, json.dumps({"status": "success", **body}).encode(), {}
 
                 client._request = request
-                transaction = SimpleNamespace(form_data=lambda: {"amount": "1.00", "platform": "Cash"})
-                self.assertEqual(client._identity_form(transaction)["platformGeneration"], generation)
+                transaction = SimpleNamespace(
+                    form_data=lambda: {"amount": "1.00", "platform": "Cash"}
+                )
+                self.assertEqual(
+                    client._identity_form(transaction)["platformGeneration"], generation
+                )
                 # A later replacement must not be silently accepted by re-reading its identity.
                 client._request = lambda *a, **kw: self.fail("Identity must remain pinned")
-                self.assertEqual(client._identity_form(transaction)["platformGeneration"], generation)
+                self.assertEqual(
+                    client._identity_form(transaction)["platformGeneration"], generation
+                )
                 self.assertEqual(calls, ["/getUserProfile", "/getPlatforms"])
 
     def test_wrong_owner_stops_before_any_write(self):

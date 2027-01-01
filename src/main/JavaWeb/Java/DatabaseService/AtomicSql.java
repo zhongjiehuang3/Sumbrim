@@ -1,7 +1,6 @@
 package DatabaseService;
 
 import java.sql.SQLException;
-import java.util.Locale;
 import java.util.Set;
 
 /** DML-only transaction-bound SQL. Control/DDL/version comments never reach JDBC. */

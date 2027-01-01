@@ -99,7 +99,8 @@ public class CommonFunctions extends DatabaseInit {
             for (Connection participant : DatabaseService.ShardScope.connections(connection)) {
                 try (PreparedStatement statement =
                         participant.prepareStatement(
-                                "UPDATE INCOME_AND_EXPENDITURE_DATA SET PLATFORM = ? WHERE USER_ID = ? AND PLATFORM = ?")) {
+                                "UPDATE INCOME_AND_EXPENDITURE_DATA SET PLATFORM = ? "
+                                        + "WHERE USER_ID = ? AND PLATFORM = ?")) {
                     statement.setString(1, newName);
                     statement.setInt(2, userId);
                     statement.setString(3, oldName);

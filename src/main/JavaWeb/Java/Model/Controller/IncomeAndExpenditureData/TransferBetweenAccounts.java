@@ -1,6 +1,7 @@
 package Model.Controller.IncomeAndExpenditureData;
 
 import Model.Tools.Computing;
+import java.time.LocalDate;
 
 /** A transfer is a single transaction containing both ledger entries and both balance changes. */
 public final class TransferBetweenAccounts {
@@ -24,7 +25,7 @@ public final class TransferBetweenAccounts {
             if (Computing.toMinorUnits(receivedAmount) <= 0)
                 throw new IllegalArgumentException("Transfer must be positive");
         }
-        java.time.LocalDate.parse(date);
+        LocalDate.parse(date);
         return DatabaseService.Model.Controller.IncomeAndExpenditureData.TransferBetweenAccounts
                 .transferBetweenAccounts(
                         userId, fromPlatform, toPlatform, amount, receivedAmount, date, name);

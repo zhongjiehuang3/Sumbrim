@@ -215,7 +215,9 @@ class FinanceHttpClient:
             raise ImportErrorWithMessage(f"无法连接服务器：{exc.reason}") from exc
 
     def login(self, endpoint: str, email: str, password: str) -> None:
-        status, body, _headers = self._request(endpoint, form={"emailAddress": email, "password": password})
+        status, body, _headers = self._request(
+            endpoint, form={"emailAddress": email, "password": password}
+        )
         if status != 200:
             raise ImportErrorWithMessage(f"登录接口返回 HTTP {status}")
         try:
@@ -240,6 +242,7 @@ class FinanceHttpClient:
             ):
                 raise ImportErrorWithMessage("The authenticated owner does not match this import.")
             self.user_generation = generation
+
         form = transaction.form_data()
         platform = form.get("platform")
         if not isinstance(platform, str) or not platform:
@@ -254,16 +257,24 @@ class FinanceHttpClient:
                 )
                 result = self._successful_json(status, body, "Account identity")
                 items = result.get("items")
-                if not isinstance(items, list) or len(items) > 100 or type(result.get("hasNext")) is not bool:
+                if (
+                    not isinstance(items, list)
+                    or len(items) > 100
+                    or type(result.get("hasNext")) is not bool
+                ):
                     raise ImportErrorWithMessage("Invalid account pagination.")
                 matches.extend(
-                    item for item in items if isinstance(item, dict) and item.get("name") == platform
+                    item
+                    for item in items
+                    if isinstance(item, dict) and item.get("name") == platform
                 )
                 if not result["hasNext"]:
                     break
                 if not items:
                     raise ImportErrorWithMessage("Incomplete account pagination.")
                 page += 1
+
+            # Check every page before binding a single account generation to this name.
             if (
                 len(matches) != 1
                 or not isinstance(matches[0].get("generation"), str)
@@ -339,7 +350,11 @@ class FinanceHttpClient:
             elif total != expected_total:
                 raise ImportErrorWithMessage("查询期间交易数量发生变化，请重新核验")
             read_count += len(items)
-            if read_count > total or has_next != (read_count < total) or (has_next and not items):
+            if (
+                read_count > total
+                or has_next != (read_count < total)
+                or (has_next and not items)
+            ):
                 raise ImportErrorWithMessage("查询接口返回的分页数量不一致")
             yield from items
             if not has_next:
@@ -422,7 +437,9 @@ def main() -> int:
     if args.delay < 0:
         raise ImportErrorWithMessage("--delay 不能小于 0")
     if args.retries != 1:
-        raise ImportErrorWithMessage("--retries must be 1: financial writes are never retried automatically.")
+        raise ImportErrorWithMessage(
+            "--retries must be 1: financial writes are never retried automatically."
+        )
 
     checkpoint_path = Path(args.checkpoint).expanduser().resolve()
     transactions = load_embedded_transactions()

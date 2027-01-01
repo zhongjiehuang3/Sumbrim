@@ -1,10 +1,14 @@
 package Model.TheFinancialSituationOfTheUser;
 
-import Model.FixedTypes.Currencies;
 import Model.Tools.Computing;
+import Model.Tools.DateFormat;
+import Model.User;
 import Model.UserAssets.BalanceOfIncomeAndExpenditure;
 import Model.UserAssets.InvestmentAsset;
 import Model.UserAssets.NonInvestmentAsset;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.Objects;
 
 public class BasicVariablesAndData {
@@ -21,11 +25,11 @@ public class BasicVariablesAndData {
         return degreeOfCompletion;
     }
 
-    private java.lang.String[] actualEarnings_platforms = null;
+    private String[] earningsPlatforms = null;
     private String[] actualEarnings = {"0.00", "0.00"};
 
-    public java.lang.String[] getActualEarnings_platforms() {
-        return actualEarnings_platforms;
+    public String[] getActualEarnings_platforms() {
+        return earningsPlatforms;
     }
 
     public String[] getActualEarnings() {
@@ -38,200 +42,193 @@ public class BasicVariablesAndData {
         return cycleEarnings;
     }
 
-    private String otherAccumulatedPassiveIncomeInBasicVariablesAndData = "0.00",
-            actualEarningsBeforeInBasicVariablesAndData = "0.00",
-            accumulatedAmountInBasicVariablesAndData = "0.00";
+    private String otherPassiveIncome = "0.00";
+    private String priorEarnings = "0.00";
+    private String accumulatedAmount = "0.00";
 
     public String getActualEarningsBeforeInBasicVariablesAndData() {
-        return actualEarningsBeforeInBasicVariablesAndData;
+        return priorEarnings;
     }
 
     public String getAccumulatedAmountInBasicVariablesAndData() {
-        return accumulatedAmountInBasicVariablesAndData;
+        return accumulatedAmount;
     }
 
-    public void setOtherAccumulatedPassiveIncomeInBasicVariablesAndData(
-            String otherAccumulatedPassiveIncomeInBasicVariablesAndData) {
-        this.otherAccumulatedPassiveIncomeInBasicVariablesAndData =
-                Computing.normalizeStored(otherAccumulatedPassiveIncomeInBasicVariablesAndData);
+    public void setOtherAccumulatedPassiveIncomeInBasicVariablesAndData(String otherPassiveIncome) {
+        this.otherPassiveIncome = Computing.normalizeStored(otherPassiveIncome);
     }
 
-    public void setActualEarningsBeforeInBasicVariablesAndData(
-            String actualEarningsBeforeInBasicVariablesAndData) {
-        this.actualEarningsBeforeInBasicVariablesAndData =
-                Computing.normalizeStored(actualEarningsBeforeInBasicVariablesAndData);
+    public void setActualEarningsBeforeInBasicVariablesAndData(String priorEarnings) {
+        this.priorEarnings = Computing.normalizeStored(priorEarnings);
     }
 
-    public void setAccumulatedAmountInBasicVariablesAndData(
-            String accumulatedAmountInBasicVariablesAndData) {
-        this.accumulatedAmountInBasicVariablesAndData =
-                Computing.normalizeStored(accumulatedAmountInBasicVariablesAndData);
+    public void setAccumulatedAmountInBasicVariablesAndData(String accumulatedAmount) {
+        this.accumulatedAmount = Computing.normalizeStored(accumulatedAmount);
     }
 
-    private double[] selectedInflationRates_GBP = null, selectedInflationRates_CNY = null;
+    private double[] gbpInflationRates = null;
+    private double[] cnyInflationRates = null;
     private String currentDate = null;
 
     public double[] getSelectedInflationRates_GBP() {
-        return selectedInflationRates_GBP;
+        return gbpInflationRates;
     }
 
     public double[] getSelectedInflationRates_CNY() {
-        return selectedInflationRates_CNY;
+        return cnyInflationRates;
     }
 
-    public void setSelectedInflationRates_GBP(double[] selectedInflationRates_GBP) {
-        this.selectedInflationRates_GBP =
-                selectedInflationRates_GBP == null || selectedInflationRates_GBP.length == 0
+    public void setSelectedInflationRates_GBP(double[] gbpInflationRates) {
+        this.gbpInflationRates =
+                gbpInflationRates == null || gbpInflationRates.length == 0
                         ? null
-                        : selectedInflationRates_GBP;
+                        : gbpInflationRates;
     }
 
-    public void setSelectedInflationRates_CNY(double[] selectedInflationRates_CNY) {
-        this.selectedInflationRates_CNY =
-                selectedInflationRates_CNY == null || selectedInflationRates_CNY.length == 0
+    public void setSelectedInflationRates_CNY(double[] cnyInflationRates) {
+        this.cnyInflationRates =
+                cnyInflationRates == null || cnyInflationRates.length == 0
                         ? null
-                        : selectedInflationRates_CNY;
+                        : cnyInflationRates;
     }
 
-    public void setCurrentDate(java.lang.String currentDate) {
+    public void setCurrentDate(String currentDate) {
         this.currentDate = currentDate;
     }
 
-    private java.lang.String[] selectedInflationRateDates_GBP = null,
-            selectedInflationRateDates_CNY = null;
+    private String[] gbpInflationDates = null;
+    private String[] cnyInflationDates = null;
 
-    public java.lang.String[] getSelectedInflationRateDates_GBP() {
-        return selectedInflationRateDates_GBP;
+    public String[] getSelectedInflationRateDates_GBP() {
+        return gbpInflationDates;
     }
 
-    public java.lang.String[] getSelectedInflationRateDates_CNY() {
-        return selectedInflationRateDates_CNY;
+    public String[] getSelectedInflationRateDates_CNY() {
+        return cnyInflationDates;
     }
 
-    public void setSelectedDates_GBP(java.lang.String[] selectedInflationRateDates_GBP) {
-        this.selectedInflationRateDates_GBP =
-                selectedInflationRateDates_GBP == null || selectedInflationRateDates_GBP.length == 0
+    public void setSelectedDates_GBP(String[] gbpInflationDates) {
+        this.gbpInflationDates =
+                gbpInflationDates == null || gbpInflationDates.length == 0
                         ? null
-                        : selectedInflationRateDates_GBP;
+                        : gbpInflationDates;
     }
 
-    public void setSelectedDates_CNY(java.lang.String[] selectedInflationRateDates_CNY) {
-        this.selectedInflationRateDates_CNY =
-                selectedInflationRateDates_CNY == null || selectedInflationRateDates_CNY.length == 0
+    public void setSelectedDates_CNY(String[] cnyInflationDates) {
+        this.cnyInflationDates =
+                cnyInflationDates == null || cnyInflationDates.length == 0
                         ? null
-                        : selectedInflationRateDates_CNY;
+                        : cnyInflationDates;
     }
 
-    private double selectedInflationRateBeforeSelection_GBP = 0.0,
-            selectedInflationRateBeforeSelection_CNY = 0.0;
+    private double gbpPriorInflationRate = 0.0;
+    private double cnyPriorInflationRate = 0.0;
 
-    public void setSelectedInflationRateBeforeSelection_GBP(
-            double selectedInflationRateBeforeSelection_GBP) {
-        this.selectedInflationRateBeforeSelection_GBP = selectedInflationRateBeforeSelection_GBP;
+    public void setSelectedInflationRateBeforeSelection_GBP(double gbpPriorInflationRate) {
+        this.gbpPriorInflationRate = gbpPriorInflationRate;
     }
 
-    public void setSelectedInflationRateBeforeSelection_CNY(
-            double selectedInflationRateBeforeSelection_CNY) {
-        this.selectedInflationRateBeforeSelection_CNY = selectedInflationRateBeforeSelection_CNY;
+    public void setSelectedInflationRateBeforeSelection_CNY(double cnyPriorInflationRate) {
+        this.cnyPriorInflationRate = cnyPriorInflationRate;
     }
 
-    public void calculateIdealEarnings(Model.User user) {
-        BalanceOfIncomeAndExpenditure[] balanceOfIncomeAndExpenditures =
-                user.getBalanceOfIncomesAndExpenditures();
-        if (balanceOfIncomeAndExpenditures == null)
-            balanceOfIncomeAndExpenditures = new BalanceOfIncomeAndExpenditure[0];
+    public void calculateIdealEarnings(User user) {
+        BalanceOfIncomeAndExpenditure[] entries = user.getBalanceOfIncomesAndExpenditures();
+        if (entries == null) entries = new BalanceOfIncomeAndExpenditure[0];
         NonInvestmentAsset[] nonInvestmentAssets = user.getNonInvestmentAssets();
         if (nonInvestmentAssets == null) nonInvestmentAssets = new NonInvestmentAsset[0];
         InvestmentAsset[] investmentAssets = user.getInvestmentAssets();
         if (investmentAssets == null) investmentAssets = new InvestmentAsset[0];
-        long idealEarnings = 0, assetAmount, balanceOfIncomeAndExpenditureAmount;
-        int assets_length, balanceOfIncomeAndExpenditures_length;
 
-        assets_length = nonInvestmentAssets.length;
-        for (int i = 0; i < assets_length; i++) {
-            assetAmount =
+        long earningsMinor = 0;
+        long assetMinor, entryMinor;
+        int assetCount, entryCount;
+
+        assetCount = nonInvestmentAssets.length;
+        for (int i = 0; i < assetCount; i++) {
+            assetMinor =
                     currencyConversion(
                             user.getCurrencyCurrentChosen(),
                             Computing.toMinorUnits(nonInvestmentAssets[i].getAmount()),
                             nonInvestmentAssets[i].getCurrency());
-            idealEarnings =
-                    amountCalculationBranch_asset(
-                            idealEarnings,
-                            assetAmount,
+            earningsMinor =
+                    addAssetInflation(
+                            earningsMinor,
+                            assetMinor,
                             nonInvestmentAssets[i].getCurrency(),
                             nonInvestmentAssets[i].getDate());
         }
-        assets_length = investmentAssets.length;
-        for (int i = 0; i < assets_length; i++) {
-            assetAmount =
+
+        assetCount = investmentAssets.length;
+        for (int i = 0; i < assetCount; i++) {
+            assetMinor =
                     currencyConversion(
                             user.getCurrencyCurrentChosen(),
                             Computing.toMinorUnits(investmentAssets[i].getRealTimeAmount()),
                             investmentAssets[i].getCurrency());
-            idealEarnings =
-                    amountCalculationBranch_asset(
-                            idealEarnings,
-                            assetAmount,
+            earningsMinor =
+                    addAssetInflation(
+                            earningsMinor,
+                            assetMinor,
                             investmentAssets[i].getCurrency(),
                             investmentAssets[i].getDate());
         }
 
-        balanceOfIncomeAndExpenditures_length = balanceOfIncomeAndExpenditures.length;
-        for (int i = 0; i < balanceOfIncomeAndExpenditures_length; i++) {
-            if (!"income".equals(balanceOfIncomeAndExpenditures[i].getType())
-                    && !"expense".equals(balanceOfIncomeAndExpenditures[i].getType())) continue;
-            balanceOfIncomeAndExpenditureAmount =
+        entryCount = entries.length;
+        for (int i = 0; i < entryCount; i++) {
+            if (!"income".equals(entries[i].getType())
+                    && !"expense".equals(entries[i].getType())) {
+                continue;
+            }
+            entryMinor =
                     currencyConversion(
                             user.getCurrencyCurrentChosen(),
-                            Computing.toMinorUnits(balanceOfIncomeAndExpenditures[i].getAmount()),
-                            balanceOfIncomeAndExpenditures[i].getCurrency());
-            if (Objects.equals(balanceOfIncomeAndExpenditures[i].getType(), "income")) {
-                balanceOfIncomeAndExpenditureAmount =
-                        Math.negateExact(balanceOfIncomeAndExpenditureAmount);
+                            Computing.toMinorUnits(entries[i].getAmount()),
+                            entries[i].getCurrency());
+            // Reverse the effect of each external flow up to its posting date.
+            if (Objects.equals(entries[i].getType(), "income")) {
+                entryMinor = Math.negateExact(entryMinor);
             }
-            idealEarnings =
-                    amountCalculationBranch_balanceOfIncomeAndExpenditure(
-                            user,
-                            balanceOfIncomeAndExpenditures[i],
-                            idealEarnings,
-                            balanceOfIncomeAndExpenditureAmount);
+            earningsMinor = addTransactionInflation(user, entries[i], earningsMinor, entryMinor);
         }
-        this.idealEarnings = Computing.fromMinorUnits(idealEarnings);
+        idealEarnings = Computing.fromMinorUnits(earningsMinor);
     }
 
-    private long amountCalculationBranch_asset(
-            long idealEarnings, long assetAmount, String assetCurrency, java.util.Date assetDate) {
+    private long addAssetInflation(
+            long earningsMinor, long assetMinor, String assetCurrency, Date assetDate) {
         return addInflationAdjustment(
-                idealEarnings,
-                assetAmount,
+                earningsMinor,
+                assetMinor,
                 assetCurrency,
-                Model.Tools.DateFormat.setToString(assetDate),
+                DateFormat.setToString(assetDate),
                 currentDate);
     }
 
-    private long amountCalculationBranch_balanceOfIncomeAndExpenditure(
-            Model.User user, BalanceOfIncomeAndExpenditure entry, long idealEarnings, long amount) {
-        java.util.Date opened = null;
-        if (user.getNonInvestmentAssets() != null)
+    private long addTransactionInflation(
+            User user, BalanceOfIncomeAndExpenditure entry, long earningsMinor, long amount) {
+        Date opened = null;
+        if (user.getNonInvestmentAssets() != null) {
             for (NonInvestmentAsset asset : user.getNonInvestmentAssets()) {
                 if (Objects.equals(asset.getAssetName(), entry.getPlatform())) {
                     opened = asset.getDate();
                     break;
                 }
             }
-        if (user.getInvestmentAssets() != null)
+        }
+        if (user.getInvestmentAssets() != null) {
             for (InvestmentAsset asset : user.getInvestmentAssets()) {
                 if (Objects.equals(asset.getInvestmentPlatform(), entry.getPlatform())) {
                     opened = asset.getDate();
                     break;
                 }
             }
+        }
         return addInflationAdjustment(
-                idealEarnings,
+                earningsMinor,
                 amount,
                 entry.getCurrency(),
-                Model.Tools.DateFormat.setToString(opened),
-                Model.Tools.DateFormat.setToString(entry.getDate()));
+                DateFormat.setToString(opened),
+                DateFormat.setToString(entry.getDate()));
     }
 
     private long addInflationAdjustment(
@@ -242,14 +239,14 @@ public class BasicVariablesAndData {
         double activeRate;
         switch (currency) {
             case "GBP" -> {
-                dates = selectedInflationRateDates_GBP;
-                rates = selectedInflationRates_GBP;
-                activeRate = selectedInflationRateBeforeSelection_GBP;
+                dates = gbpInflationDates;
+                rates = gbpInflationRates;
+                activeRate = gbpPriorInflationRate;
             }
             case "CNY" -> {
-                dates = selectedInflationRateDates_CNY;
-                rates = selectedInflationRates_CNY;
-                activeRate = selectedInflationRateBeforeSelection_CNY;
+                dates = cnyInflationDates;
+                rates = cnyInflationRates;
+                activeRate = cnyPriorInflationRate;
             }
             default -> throw new IllegalArgumentException("Unknown currency");
         }
@@ -278,23 +275,22 @@ public class BasicVariablesAndData {
     }
 
     private static long calculateAmount(
-            long idealEarnings,
+            long earningsMinor,
             String dateBefore,
             String dateAfter,
             long amount,
             double selectedInflationRate) {
-        if (dateBefore == null || dateAfter == null || amount == 0) return idealEarnings;
-        java.time.LocalDate before = java.time.LocalDate.parse(dateBefore);
-        java.time.LocalDate after = java.time.LocalDate.parse(dateAfter);
-        long days = java.time.temporal.ChronoUnit.DAYS.between(before, after);
-        if (days <= 0) return idealEarnings;
-        // Inflation is DECIMAL(5,2) in the unchanged schema; represent its percentage in basis
-        // points.
+        if (dateBefore == null || dateAfter == null || amount == 0) return earningsMinor;
+        LocalDate before = LocalDate.parse(dateBefore);
+        LocalDate after = LocalDate.parse(dateAfter);
+        long days = ChronoUnit.DAYS.between(before, after);
+        if (days <= 0) return earningsMinor;
+        // The stored DECIMAL(5,2) percentage becomes an integer count of basis points.
         long basisPoints = Computing.toMinorUnits(Double.toString(selectedInflationRate));
-        // Preserve the existing 365.25-day annualisation convention using the integer ratio 4 /
-        // 1461.
+        // Prorate over 365.25 days (1461 / 4). Divide by 10,000 for basis points
+        // and round each interval to a minor unit, with ties away from zero.
         long numerator = Math.multiplyExact(Math.multiplyExact(days, basisPoints), 4);
-        return Math.addExact(idealEarnings, Computing.scale(amount, numerator, 14610000));
+        return Math.addExact(earningsMinor, Computing.scale(amount, numerator, 14_610_000));
     }
 
     public void calculateDegreeOfCompletion() {
@@ -302,14 +298,14 @@ public class BasicVariablesAndData {
                 Computing.percentage(actualEarnings[actualEarnings.length - 1], idealEarnings);
     }
 
-    public void calculateActualEarnings(Model.User user) {
+    public void calculateActualEarnings(User user) {
         InvestmentAsset[] assets = user.getInvestmentAssets();
         if (assets == null) assets = new InvestmentAsset[0];
-        actualEarnings_platforms = new String[assets.length];
+        earningsPlatforms = new String[assets.length];
         actualEarnings = new String[assets.length + 2];
-        long total = Computing.toMinorUnits(otherAccumulatedPassiveIncomeInBasicVariablesAndData);
+        long total = Computing.toMinorUnits(otherPassiveIncome);
         for (int i = 0; i < assets.length; i++) {
-            actualEarnings_platforms[i] = assets[i].getInvestmentPlatform();
+            earningsPlatforms[i] = assets[i].getInvestmentPlatform();
             actualEarnings[i] =
                     Computing.convert(
                             assets[i].getEarnings(),
@@ -317,14 +313,11 @@ public class BasicVariablesAndData {
                             user.getCurrencyCurrentChosen());
             total = Math.addExact(total, Computing.toMinorUnits(actualEarnings[i]));
         }
-        actualEarnings[assets.length] = otherAccumulatedPassiveIncomeInBasicVariablesAndData;
+        actualEarnings[assets.length] = otherPassiveIncome;
         actualEarnings[assets.length + 1] = Computing.fromMinorUnits(total);
     }
 
     public void calculateCycleEarnings() {
-        cycleEarnings =
-                Computing.subtract(
-                        actualEarnings[actualEarnings.length - 1],
-                        actualEarningsBeforeInBasicVariablesAndData);
+        cycleEarnings = Computing.subtract(actualEarnings[actualEarnings.length - 1], priorEarnings);
     }
 }

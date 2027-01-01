@@ -2,39 +2,48 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-Sumbrim 是基于 Java 21、Jakarta Servlet 6.1 和 Tomcat 11 的个人财务应用。保留原有的 Controller、Model、DatabaseService 分层和字符串金额接口。金额以最小货币单位精确计算，汇率单独按高精度处理。
+Sumbrim 是基于 Java 21、Jakarta Servlet 6.1 和 Tomcat 11 的个人财务应用。`Controller`、`Model` 和 `DatabaseService` 各层以字符串传递金额。金额以最小货币单位精确计算，汇率单独按高精度处理。
 
 ## 构建和测试
 
-使用 Java 21 和 Maven 运行以下命令。
+在项目根目录运行以下命令。需要 Java 21、Maven、Node.js 和 Python 3。
 
 ```sh
 mvn clean verify
+node --test src/test/js/*.test.cjs
 python3 -m unittest discover -s src/test/python
 ```
 
-构建生成 `target/sumbrim.war`，Java 测试报告写入 `target/surefire-reports/`。Java 测试默认使用隔离的 H2 数据。验证 MySQL Connector/J 26.10.0 时，可启动仅监听本地回环地址的临时 MySQL，使用 `IdRecoveryTest`、`CascadeDeletionTest` 和 `RequestIdentityIntegrationTest` 中的测试专用连接属性。可选的 Python 通胀测试使用 `SUMBRIM_INFLATION_TEST_MYSQL_PORT` 和独立的临时数据库。
+Maven 生成 `target/sumbrim.war`，测试报告写入 `target/surefire-reports/`。Java 测试默认使用隔离的 H2 数据库。
 
 ### 浏览器和脚本测试
 
-使用 Node.js 运行前端测试。安装 Playwright 后，可再用 Chromium 检查界面。浏览器测试使用本地 HTTP 服务、模拟账户和模拟接口。
+- Node.js 测试覆盖前端脚本。Python 测试使用合成数据核对导入器，并检查随项目提供的通胀数据。
+- 可选的浏览器测试使用 Playwright、Chromium、本地回环 HTTP 服务、模拟账户和模拟接口。使用已安装的 Chromium 时，通过 `CHROME_PATH` 指定可执行文件。
 
 ```sh
-node --test src/test/js/*.test.cjs
 node src/test/js/finance-browser-smoke.cjs
 ```
 
-使用系统安装的 Chromium 时，通过 `CHROME_PATH` 指定可执行文件。逻辑库与身份约定见[数据模型说明](docs/sharding-contract.zh-CN.md)。
+### 可选的 MySQL 检查
+
+验证 MySQL Connector/J 26.10.0 时，请使用仅监听本地回环地址的一次性实例。测试专用连接属性见 [`IdRecoveryTest`](src/test/java/DatabaseService/IdRecoveryTest.java)、[`CascadeDeletionTest`](src/test/java/DatabaseService/CascadeDeletionTest.java) 和 [`RequestIdentityIntegrationTest`](src/test/java/DatabaseService/RequestIdentityIntegrationTest.java)。[通胀导入测试](tools/inflation/README.zh-CN.md#离线维护)使用 `SUMBRIM_INFLATION_TEST_MYSQL_PORT` 和独立的临时库。逻辑库和身份约定见[数据模型说明](docs/sharding-contract.zh-CN.md)。
+
+## 金额与风险档位
+
+[`Computing`](src/main/JavaWeb/Java/Model/Tools/Computing.java) 将金额规范为两位小数，最小单位为 `0.01`。净资产先按原币种汇总，再换算为报告币种。各风险档内也按此规则处理。换汇和按比例计算时，金额舍入到最接近的最小单位，恰好一半时向远离零的方向舍入。`percentage` 在分母为零时返回零。
+
+在 [`MoneyFinancialModelsTest`](src/test/java/MoneyFinancialModelsTest.java) 中，总额为 `1000.01`、参数为 `21.0` 时，低风险下限为 `100.00`，中风险上限为 `900.01`，高风险上限为 `300.00`。三个界限各自以同一总额计算，不能相加作为总资产。
 
 ## 运行配置
 
 以下配置与源码、部署包分开保存。
 
 - 使用 `SUMBRIM_DB_URL`、`SUMBRIM_DB_USER` 和 `SUMBRIM_DB_PASSWORD` 连接数据库。若已配置 DataSource，可使用 `SUMBRIM_DB_JNDI`。
-- 生产环境设置 `SUMBRIM_SCHEMA_AUTO_INIT=false`，启动前由维护账号执行结构变更。运行账号仅需对本应用的数据库拥有 SELECT、INSERT、UPDATE 和 DELETE 权限。
+- 生产环境设置 `SUMBRIM_SCHEMA_AUTO_INIT=false`，启动前由维护账号执行结构变更。运行账号仅需对本应用的数据库拥有 `SELECT`、`INSERT`、`UPDATE` 和 `DELETE` 权限。
 - `SUMBRIM_ADMIN_USER_IDS` 使用逗号分隔的 `id:generation` 绑定。代次取自 `USERS.GENERATION` 中不可变的 UUID。
-- 可选的只读 `SUMBRIM_API_KEYS` 使用分号分隔的 `id:generation:sha256hex` 绑定。使用 `scripts/export_user_data.py` 生成密钥，切勿公开明文。
-- 汇率仅取自欧洲央行（ECB）。启动及每小时检查一次，保留带日期的 ECB 缓存，失败时继续显示上次有效值及参考日期。部署时保留 `SUMBRIM_EXCHANGE_RATE_CACHE` 所指文件，默认在 Tomcat 的 work 目录。仅供参考。
+- 可选的只读 `SUMBRIM_API_KEYS` 使用分号分隔的 `id:generation:sha256hex` 绑定。使用 [`scripts/export_user_data.py`](scripts/export_user_data.py) 生成密钥，切勿公开明文。
+- 汇率仅取自欧洲央行（ECB）。启动及每小时检查一次，保留带日期的 ECB 缓存，失败时继续显示上次有效值及参考日期。部署时保留 `SUMBRIM_EXCHANGE_RATE_CACHE` 所指文件，默认在 Tomcat 的 `work` 目录。仅供参考。
 - [通胀率核查](tools/inflation/README.zh-CN.md)在启动时检查到期状态，此后每 24 小时核查全部月份。双机共享任务记录，人工修改与删除优先。
 
 欧洲央行以欧元为基准。界面和导出文件的元数据应注明来源、币种换算方法及显示时的舍入规则。欧洲央行免费提供原始数据。根据[欧洲央行网站条款](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)，若出售含这些数据的文档，应在付款前以及每次访问时告知买家原始数据免费。
@@ -77,7 +86,7 @@ java -cp 'WEB-INF/classes:WEB-INF/lib/*:/opt/tomcat/lib/servlet-api.jar' Databas
 
 登录和读取成功时返回 `userGeneration`，写请求通过 `X-Sumbrim-User-Generation` 发送。列表每行返回 `generation`，编辑和删除时提交选中该行时取得的值。收支请求包含 `platformGeneration`，转账请求包含 `fromPlatformGeneration` 和 `toPlatformGeneration`。选择器提供账户代次。缺失或过期的身份会被拒绝，防止旧页面修改复用同一数字编号的新记录。界面和银行导入工具保留选中数据时的身份。
 
-保留 HTTPS、同源检查、Secure/HttpOnly Cookie 和十分钟会话超时。反向代理必须覆盖 Host 和转发头，应用仅信任本机回环转发。公开注册仍由原 Servlet 策略控制。列表默认每页 100 行，服务端强制执行分页上限。
+保留 HTTPS、同源检查、Secure/HttpOnly Cookie 和十分钟会话超时。反向代理必须覆盖 `Host` 和转发头，应用仅信任本机回环转发。公开注册仍由原 Servlet 策略控制。列表默认每页 100 行，服务端强制执行分页上限。
 
 ## 私有数据
 
@@ -93,4 +102,4 @@ Python 账单导入器按银行账户组织在 `src/main/Python` 下。凭据、
 
 ## 发布与恢复
 
-保留 `sumbrim.war` 和 Maven 的 `current`。发布时记录 Git 提交、UTC 时间和包摘要。数据库和配置按时间保存到服务器外。在隔离环境试恢复，再替换先前的备份。
+保留 WAR 文件名 `sumbrim.war` 和 Maven 版本号 `current`。发布时记录 Git 提交、UTC 时间和包摘要。数据库和配置按时间保存到服务器外。在隔离环境试恢复，再替换先前的备份。

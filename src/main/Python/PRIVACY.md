@@ -2,19 +2,31 @@
 
 [English](PRIVACY.md) · [简体中文](PRIVACY.zh-CN.md)
 
-The Python source is publishable code. Bank statements and transaction payloads are private input files and must never be committed to a public repository.
+The Python scripts can be published. Keep bank statements and transaction data private and out of the repository.
+
+## Importers and inputs
 
 | Account | Import script | Input |
 | --- | --- | --- |
-| Postal Savings Bank of China current account | [import_income_expense.py](psbc_current_account/import_income_expense.py) | Owner-supplied XLS statement passed with `--xls` |
-| HSBC Online Bonus Saver | [import_hsbc_online_bonus_saver.py](hsbc_online_bonus_saver/import_hsbc_online_bonus_saver.py) | Local `private_data.json` |
-| HSBC UK Bank Account | [import_hsbc_all_statements.py](hsbc_uk_bank_account/import_hsbc_all_statements.py) | Local `private_data.json` |
-| Lloyds Classic Account | [import_lloyds_49_statements.py](lloyds_classic_account/import_lloyds_49_statements.py) | Local `private_data.json` |
+| Postal Savings Bank of China current account | [`import_income_expense.py`](psbc_current_account/import_income_expense.py) | Owner-supplied XLS statement passed with `--xls` |
+| HSBC Online Bonus Saver | [`import_hsbc_online_bonus_saver.py`](hsbc_online_bonus_saver/import_hsbc_online_bonus_saver.py) | Local `private_data.json` |
+| HSBC UK Bank Account | [`import_hsbc_all_statements.py`](hsbc_uk_bank_account/import_hsbc_all_statements.py) | Local `private_data.json` |
+| Lloyds Classic Account | [`import_lloyds_49_statements.py`](lloyds_classic_account/import_lloyds_49_statements.py) | Local `private_data.json` |
 
-The HSBC and Lloyds importers read `private_data.json` next to their source file. Each file contains the original decoded JSON transaction array; the SHA-256 integrity check remains in the importer. These private files are excluded from both the source repository and the delivery ZIP; provide them separately on the importing machine. They contain bank transaction details, so retain mode `0600` and store them securely. A public checkout deliberately omits them and displays a clear missing-data message instead of shipping example personal transactions.
+The HSBC and Lloyds importers read `private_data.json` beside the corresponding script. Each file contains the original decoded JSON array of transactions. The importer checks its SHA-256 digest and reports missing data if the file is absent.
 
-PDF, XLS, CSV, checkpoints, database snapshots and reconciliation plans are also excluded. `.gitignore` does not erase earlier Git history: publication must also check all reachable commits, branches and tags for previously embedded payloads or credentials.
+## Private files
 
-`reconcile_internal_transfers.py` is read-only. It checks the original files and optional private live JSONL export, then produces an anonymised summary and a private pairing plan. It requires `pypdf`. An equal date and amount never by themselves establish an internal transfer. The plan retains uncertain cases for review.
+Supply the files separately on the importing machine and keep permissions at `0600`. Exclude them from the repository and delivery ZIP along with PDF, XLS and CSV statements, checkpoints, database snapshots and reconciliation plans.
 
-`scripts/migrate_ledger.py` uses an explicit owner ID and email, defaults to a dry run, and requires a new private backup path before applying. It preserves original statement rows and all account balances. Paired transfers create equal debit and credit book amounts; native amounts remain available for currency reconciliation. Fees are separate external expense records. Zero-value historical rows are retained without manufacturing monetary postings.
+Adding a path to `.gitignore` leaves earlier commits intact. Before publication, check all reachable commits, branches and tags for embedded transaction data or credentials.
+
+## Transfer reconciliation
+
+[`reconcile_internal_transfers.py`](reconcile_internal_transfers.py) reads the original files and an optional private JSONL export without changing the ledger. It requires `pypdf` and writes an anonymised summary and a private pairing plan. Matching dates and amounts alone cannot establish an internal transfer. The plan keeps uncertain pairs for review.
+
+[`scripts/migrate_ledger.py`](../../../scripts/migrate_ledger.py) requires the owner's ID and email. It defaults to a dry run and requires a new private backup path before applying changes.
+
+- Original statement rows and account balances are preserved.
+- Paired transfers have equal book debits and credits. Native amounts remain available for reconciliation.
+- Fees remain separate external expenses. Zero-value historical rows remain in the statement without creating monetary postings.

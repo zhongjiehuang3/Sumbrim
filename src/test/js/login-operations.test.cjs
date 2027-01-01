@@ -5,6 +5,7 @@ const first = '11111111-1111-4111-8111-111111111111';
 const second = '22222222-2222-4222-8222-222222222222';
 const email = 'atomic@example.invalid';
 const key = 'finance-pending-sign-in';
+
 function fixture(pending) {
     const saved = new Map(pending ? [[key, JSON.stringify(pending)]] : []);
     return {
@@ -21,6 +22,7 @@ function fixture(pending) {
         failureMessage: code => `Denied ${code}`,
     };
 }
+
 function reply(id, code = 200, extra = {}) {
     return {
         httpStatus: code,

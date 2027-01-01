@@ -3,7 +3,7 @@ package Model.Tools;
 import Model.FixedTypes.Currencies;
 import java.util.regex.Pattern;
 
-/** Two-decimal money: Strings at the boundary, checked integer minor units while calculating. */
+/** Two-decimal money uses strings at the boundary and checked integer minor units internally. */
 public final class Computing {
     private static final Pattern AMOUNT = Pattern.compile("-?[0-9]+(?:\\.[0-9]{1,2})?");
     private static final Pattern STORED_AMOUNT = Pattern.compile("-?[0-9]+(?:\\.[0-9]{1,2}0*)?");
@@ -72,7 +72,7 @@ public final class Computing {
         return fromMinorUnits(total);
     }
 
-    /** Amounts stay integral; ratios are dimensionless and may be displayed as doubles. */
+    /** Return a percentage as a double from integer amounts, or zero for a zero denominator. */
     public static double percentage(String numerator, String denominator) {
         long denominatorMinor = toMinorUnits(denominator);
         return denominatorMinor == 0
@@ -80,13 +80,17 @@ public final class Computing {
                 : (double) toMinorUnits(numerator) / denominatorMinor * 100.0;
     }
 
-    /** Integer proportional amount, rounded half away from zero to the nearest minor unit. */
+    /**
+     * Scale a minor-unit amount by numerator / denominator. The denominator must be positive.
+     * Round to the nearest minor unit, with ties away from zero.
+     */
     public static long scale(long minor, long numerator, long denominator) {
         if (denominator <= 0) throw new IllegalArgumentException("Denominator must be positive");
         long whole = Math.multiplyExact(minor / denominator, numerator);
         long remainderProduct = Math.multiplyExact(minor % denominator, numerator);
         long result = Math.addExact(whole, remainderProduct / denominator);
         long remainder = remainderProduct % denominator;
+        // The smallest remainder that rounds up is ceil(denominator / 2).
         long half = denominator / 2 + denominator % 2;
         if (remainder >= half) result = Math.addExact(result, 1);
         else if (remainder <= -half) result = Math.subtractExact(result, 1);
@@ -97,7 +101,7 @@ public final class Computing {
         return fromMinorUnits(convertMinorUnits(toMinorUnits(amount), fromCurrency, toCurrency));
     }
 
-    /** The sole money exception: exchange rates are approximate; round once at this boundary. */
+    /** Apply the approximate rate and round once to target minor units, ties away from zero. */
     public static long convertMinorUnits(long minor, String fromCurrency, String toCurrency) {
         Currencies.valueOf(fromCurrency);
         Currencies.valueOf(toCurrency);

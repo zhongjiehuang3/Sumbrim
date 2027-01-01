@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const snapshots = require('../../main/JavaWeb/WebAPP/assets/js/snapshots.js');
 const epoch = '11111111-1111-4111-8111-111111111111',
     token = epoch + ':0';
+
 test('fresh reads tag their exact row objects, and later reads cannot retoken an old form', () => {
     const old = snapshots.stamp({ dataRevision: token, items: [{ id: 1, amount: '10.00' }] });
     const row = old.items[0],
@@ -21,6 +22,7 @@ test('fresh reads tag their exact row objects, and later reads cannot retoken an
     );
     assert.equal(JSON.stringify(row), '\u007b"id":1,"amount":"10.00"\u007d');
 });
+
 test('business payload freezes the bound revision and never adopts a current latest value', () => {
     const form = {};
     snapshots.bind(form, snapshots.stamp({ dataRevision: token }));
@@ -34,6 +36,7 @@ test('business payload freezes the bound revision and never adopts a current lat
     );
     assert.equal(snapshots.same(form, token), token);
 });
+
 test('missing and malformed revisions fail closed, including integer overflow and a new data incarnation', () => {
     for (const value of [
         undefined,
@@ -53,6 +56,7 @@ test('missing and malformed revisions fail closed, including integer overflow an
         e => e.snapshotConflict
     );
 });
+
 test('derived inflation display rows preserve the source snapshot rather than losing their weak binding', () => {
     const response = snapshots.stamp({
         dataRevision: token,

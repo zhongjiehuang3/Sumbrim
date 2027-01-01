@@ -6,25 +6,34 @@ Sumbrim is a personal finance application built with Java 21, Jakarta Servlet 6.
 
 ## Build and test
 
-Run the Java suite and build the WAR with Java 21 and Maven. Use Python 3 for the script tests. Start in the repository root.
+Run these commands from the repository root with Java 21, Maven, Node.js and Python 3.
 
 ```sh
 mvn clean verify
+node --test src/test/js/*.test.cjs
 python3 -m unittest discover -s src/test/python
 ```
 
-The build creates `target/sumbrim.war` and writes Java test results to `target/surefire-reports/`. The Java suite defaults to isolated H2 fixtures. Use a disposable loopback MySQL instance and the test-only connection properties in `IdRecoveryTest`, `CascadeDeletionTest` and `RequestIdentityIntegrationTest` to exercise MySQL Connector/J 26.10.0. The optional Python inflation test uses `SUMBRIM_INFLATION_TEST_MYSQL_PORT` with its own disposable schema.
+Maven builds `target/sumbrim.war` and writes results to `target/surefire-reports/`. The default Java tests use isolated H2 databases.
 
 ### Browser and script tests
 
-Use Node.js for the frontend suite. The optional Playwright check uses Chromium, a loopback HTTP server, synthetic accounts and simulated API responses.
+- The Node.js tests cover the browser scripts. The Python suite tests the importers with synthetic inputs and checks the bundled inflation data.
+- The optional browser test uses Playwright, Chromium, a loopback HTTP server, synthetic accounts and simulated API responses. Set `CHROME_PATH` to use an installed Chromium executable.
 
 ```sh
-node --test src/test/js/*.test.cjs
 node src/test/js/finance-browser-smoke.cjs
 ```
 
-Set `CHROME_PATH` to use a system Chromium executable. The [data model](docs/sharding-contract.md) describes the logical schemas and identity rules.
+### Optional MySQL checks
+
+Use a disposable loopback instance to exercise MySQL Connector/J 26.10.0. See the test-only connection properties in [`IdRecoveryTest`](src/test/java/DatabaseService/IdRecoveryTest.java), [`CascadeDeletionTest`](src/test/java/DatabaseService/CascadeDeletionTest.java) and [`RequestIdentityIntegrationTest`](src/test/java/DatabaseService/RequestIdentityIntegrationTest.java). The [inflation tests](tools/inflation/README.md#offline-maintenance) use `SUMBRIM_INFLATION_TEST_MYSQL_PORT` and a separate disposable schema. See the [data model](docs/sharding-contract.md) for logical schemas and identity rules.
+
+## Amounts and risk bands
+
+[`Computing`](src/main/JavaWeb/Java/Model/Tools/Computing.java) normalizes money to two decimal places. One minor unit is `0.01`. Net assets are summed in each native currency before conversion. Each risk band follows the same rule. Conversion and proportional scaling round to the nearest minor unit, with ties away from zero. `percentage` returns zero when its denominator is zero.
+
+In [`MoneyFinancialModelsTest`](src/test/java/MoneyFinancialModelsTest.java), a total of `1000.01` and a rate parameter of `21.0` give a low-risk minimum of `100.00`, a medium-risk maximum of `900.01` and a high-risk maximum of `300.00`. Each limit applies independently to the same total.
 
 ## Runtime configuration
 
@@ -59,13 +68,13 @@ The client keeps up to eight recent asset and transaction bundles for 15 seconds
 
 Stop incompatible application and import writers before migration. Keep a full database backup, the current WAR and the private Tomcat configuration on the owner’s local device, outside both production hosts. Restore the database backup into a separate database and verify original table counts, field hashes, associations and journal balance before applying changes to production.
 
-Run the existing `DatabaseService.CreateAllTables` main entry with Java 21, the application classes and dependencies, the Servlet API, and the maintenance database configuration. With an exploded WAR and a Tomcat installation the command is:
+Run the existing `DatabaseService.CreateAllTables` entry point with Java 21, the application classes and dependencies, the Servlet API and the maintenance database configuration. With Tomcat installed, run the command from the expanded WAR directory.
 
 ```sh
 java -cp 'WEB-INF/classes:WEB-INF/lib/*:/opt/tomcat/lib/servlet-api.jar' DatabaseService.CreateAllTables
 ```
 
-Use the actual Servlet API path on the target host. MySQL DDL commits implicitly: a failed schema migration requires inspecting its state and either completing the idempotent migration or restoring the validated backup while writers remain stopped. Changing `SUMBRIM_DB_URL` selects the isolated rehearsal database. Do not run this entry against production until rehearsal succeeds.
+Use the actual Servlet API path on the target host. MySQL commits DDL implicitly. If a schema migration fails, keep writers stopped, inspect the database and either complete the idempotent migration or restore the validated backup. Changing `SUMBRIM_DB_URL` selects the isolated rehearsal database. Do not run this entry against production until rehearsal succeeds.
 
 Startup inspects the two logical schemas on the shared database and rejects incompatible cascading foreign-key actions. Ledger schemas use non-cascading foreign keys and explicit child-first deletion. `CREATE TABLE IF NOT EXISTS` does not update existing constraints; rehearse and validate any necessary schema migration before changing production. This metadata check is not a backup or restore test.
 
@@ -75,9 +84,9 @@ Account deletion removes related transactions and complete paired transfers, rev
 
 ## HTTP identity contract
 
-Successful login/read responses expose `userGeneration`. Mutation requests send it in `X-Sumbrim-User-Generation`. List rows expose `generation`; edits/deletes submit the captured value. Income/expense requests include `platformGeneration`; transfers include `fromPlatformGeneration` and `toPlatformGeneration`. Selectors expose account generations. Missing/stale identities fail closed, so old pages cannot change a replacement row that reuses an integer ID. The UI and bank importers preserve the identities captured when data were selected.
+Successful login/read responses expose `userGeneration`. Mutation requests send it in `X-Sumbrim-User-Generation`. List rows expose `generation`. Edits and deletions submit the captured value. Income and expense requests include `platformGeneration`. Transfers include `fromPlatformGeneration` and `toPlatformGeneration`. Selectors expose account generations. Missing/stale identities fail closed, so old pages cannot change a replacement row that reuses an integer ID. The UI and bank importers preserve the identities captured when data were selected.
 
-Keep HTTPS, same-origin checks, Secure/HttpOnly cookies and the existing ten-minute session timeout. The reverse proxy must overwrite Host and forwarding headers; only loopback forwarding is trusted. Public registration remains controlled by the existing servlet policy. Lists default to 100 rows per page and enforce a server-side limit.
+Keep HTTPS, same-origin checks, Secure/HttpOnly cookies and the existing ten-minute session timeout. The reverse proxy must overwrite `Host` and forwarding headers. The application trusts forwarding only from loopback. Public registration remains controlled by the existing servlet policy. Lists default to 100 rows per page and enforce a server-side limit.
 
 ## Private data
 
@@ -93,4 +102,4 @@ See [identifier reuse policy](docs/identifier-reuse.md) for the current safe num
 
 ## Release and recovery
 
-Keep `sumbrim.war` and the Maven coordinate `current`. Record the Git commit, UTC deployment time and package digest. Keep the database and configuration in dated, off-host recovery copies. Check a restore in isolation before retiring a previous copy.
+Keep the WAR name `sumbrim.war` and Maven version `current`. Record the Git commit, UTC deployment time and package digest. Keep the database and configuration in dated, off-host recovery copies. Check a restore in isolation before retiring a previous copy.

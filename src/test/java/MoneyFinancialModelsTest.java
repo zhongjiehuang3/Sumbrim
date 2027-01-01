@@ -1,13 +1,15 @@
-import Model.User;
-import Model.UserAssets.InvestmentAsset;
-import Model.UserAssets.NonInvestmentAsset;
-import Model.UserAssets.BalanceOfIncomeAndExpenditure;
-import Model.Tools.Computing;
-import Model.Tools.DateFormat;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+
 import Model.TheFinancialSituationOfTheUser.BasicVariablesAndData;
 import Model.TheFinancialSituationOfTheUser.RangeOfRiskDistributionOfCurrentNetAssets;
+import Model.Tools.Computing;
+import Model.Tools.DateFormat;
+import Model.User;
+import Model.UserAssets.BalanceOfIncomeAndExpenditure;
+import Model.UserAssets.InvestmentAsset;
+import Model.UserAssets.NonInvestmentAsset;
 import org.junit.Test;
-import static org.junit.Assert.*;
 
 public class MoneyFinancialModelsTest {
     private static InvestmentAsset investment() {
@@ -65,6 +67,8 @@ public class MoneyFinancialModelsTest {
                 .calculateTheAmountOfCurrentNetAssetsHeldInVariousCurrencies(user);
         user.getCurrencyDistributionOfVeryLowAndLowRiskInCurrentNetAssets()
                 .calculateTotalAmountOfVeryLowRiskCurrentNetAssetsHeldInVariousCurrencies(user);
+
+        // The investment balance already includes its uninvested cash.
         assertEquals("1050.30", user.getTotalCurrentNetAssets().getTotalCurrentNetAssets());
         assertEquals(
                 "397.30",
@@ -155,6 +159,8 @@ public class MoneyFinancialModelsTest {
         user.getTotalCurrentNetAssets().calculateTotalCurrentNetAssets(user);
         RangeOfRiskDistributionOfCurrentNetAssets range =
                 user.getRangeOfRiskDistributionOfCurrentNetAssets();
+
+        // These are independent bounds on the same total.
         range.calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
                 user.getTotalCurrentNetAssets(), 21.0);
         assertEquals(
@@ -169,6 +175,7 @@ public class MoneyFinancialModelsTest {
                 "300.00",
                 range
                         .getTotalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum());
+
         range.calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
                 user.getTotalCurrentNetAssets(), 1.5);
         assertEquals(

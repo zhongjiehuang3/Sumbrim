@@ -1,22 +1,23 @@
 package Model.Controller.IncomeAndExpenditureData;
 
 import Model.Tools.Computing;
+import java.util.Set;
 
 public class EditIncomeOrExpense {
 
     public static boolean editIncomeOrExpense(
             int userID,
             int id,
-            java.lang.String type,
-            java.lang.String platform,
-            java.lang.String name,
-            java.lang.String dateOfMonth,
-            java.lang.String monthOfYear,
+            String type,
+            String platform,
+            String name,
+            String dateOfMonth,
+            String monthOfYear,
             int year,
-            java.lang.String amount) {
+            String amount) {
         amount = Computing.normalize(amount);
         if (type == null
-                || !java.util.Set.of("income", "expense", "transfer_in", "transfer_out")
+                || !Set.of("income", "expense", "transfer_in", "transfer_out")
                         .contains(type)) {
             throw new IllegalArgumentException("Invalid transaction type");
         }

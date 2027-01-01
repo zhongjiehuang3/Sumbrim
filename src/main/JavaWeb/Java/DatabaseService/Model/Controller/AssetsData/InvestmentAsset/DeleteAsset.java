@@ -17,7 +17,9 @@ public class DeleteAsset extends DatabaseInit {
                 String name;
                 try (PreparedStatement statement =
                         connection.prepareStatement(
-                                "SELECT INVESTMENT_PLATFORM FROM ALL_INVESTMENT_ASSETS WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
+                                "SELECT INVESTMENT_PLATFORM "
+                                        + "FROM ALL_INVESTMENT_ASSETS "
+                                        + "WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
                     statement.setInt(1, id);
                     statement.setInt(2, userId);
                     try (ResultSet result = statement.executeQuery()) {

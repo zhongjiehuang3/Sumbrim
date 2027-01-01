@@ -1,6 +1,7 @@
 package DatabaseService.Model.Controller.IncomeAndExpenditureData;
 
 import DatabaseService.DatabaseInit;
+import Model.Tools.Computing;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -121,7 +122,7 @@ public class DeleteIncomeOrExpense extends DatabaseInit {
                         "The historical transaction currency differs from the account currency.");
             if (account.closed)
                 throw new IllegalArgumentException("Archived accounts cannot be changed.");
-            if (Model.Tools.Computing.toMinorUnits(amount) != 0) {
+            if (Computing.toMinorUnits(amount) != 0) {
                 CommonFunctionsNonDatabaseAbstraction.change(account, type, amount, true);
                 CommonFunctionsNonDatabaseAbstraction.save(connection, account);
             }

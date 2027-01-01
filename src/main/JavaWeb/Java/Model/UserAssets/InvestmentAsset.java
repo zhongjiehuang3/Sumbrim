@@ -1,6 +1,7 @@
 package Model.UserAssets;
 
 import Model.Tools.Computing;
+import java.util.Date;
 
 public class InvestmentAsset implements Asset {
 
@@ -14,72 +15,72 @@ public class InvestmentAsset implements Asset {
         this.id = id;
     }
 
-    private java.lang.String investmentAmount = "0.00",
-            cashWithdrawal = "0.00",
-            buyInAmount = "0.00",
-            amountSold = "0.00",
-            managementFee = "0.00",
-            handlingFee = "0.00",
-            realTimeAmount = "0.00";
+    private String investmentAmount = "0.00";
+    private String cashWithdrawal = "0.00";
+    private String buyInAmount = "0.00";
+    private String amountSold = "0.00";
+    private String managementFee = "0.00";
+    private String handlingFee = "0.00";
+    private String realTimeAmount = "0.00";
 
-    public java.lang.String getInvestmentAmount() {
+    public String getInvestmentAmount() {
         return investmentAmount;
     }
 
-    public java.lang.String getCashWithdrawal() {
+    public String getCashWithdrawal() {
         return cashWithdrawal;
     }
 
-    public java.lang.String getBuyInAmount() {
+    public String getBuyInAmount() {
         return buyInAmount;
     }
 
-    public java.lang.String getAmountSold() {
+    public String getAmountSold() {
         return amountSold;
     }
 
-    public java.lang.String getManagementFee() {
+    public String getManagementFee() {
         return managementFee;
     }
 
-    public java.lang.String getHandlingFee() {
+    public String getHandlingFee() {
         return handlingFee;
     }
 
-    public java.lang.String getRealTimeAmount() {
+    public String getRealTimeAmount() {
         return realTimeAmount;
     }
 
     @Override
-    public java.lang.String getAmount() {
+    public String getAmount() {
         return getRealTimeAmount();
     }
 
-    public void setInvestmentAmount(java.lang.String investmentAmount) {
+    public void setInvestmentAmount(String investmentAmount) {
         this.investmentAmount = Computing.normalizeStored(investmentAmount);
     }
 
-    public void setCashWithdrawal(java.lang.String cashWithdrawal) {
+    public void setCashWithdrawal(String cashWithdrawal) {
         this.cashWithdrawal = Computing.normalizeStored(cashWithdrawal);
     }
 
-    public void setBuyInAmount(java.lang.String buyInAmount) {
+    public void setBuyInAmount(String buyInAmount) {
         this.buyInAmount = Computing.normalizeStored(buyInAmount);
     }
 
-    public void setAmountSold(java.lang.String amountSold) {
+    public void setAmountSold(String amountSold) {
         this.amountSold = Computing.normalizeStored(amountSold);
     }
 
-    public void setManagementFee(java.lang.String managementFee) {
+    public void setManagementFee(String managementFee) {
         this.managementFee = Computing.normalizeStored(managementFee);
     }
 
-    public void setHandlingFee(java.lang.String handlingFee) {
+    public void setHandlingFee(String handlingFee) {
         this.handlingFee = Computing.normalizeStored(handlingFee);
     }
 
-    public void setRealTimeAmount(java.lang.String realTimeAmount) {
+    public void setRealTimeAmount(String realTimeAmount) {
         this.realTimeAmount = Computing.normalizeStored(realTimeAmount);
     }
 
@@ -99,13 +100,13 @@ public class InvestmentAsset implements Asset {
         return Computing.add(balance, amountSold);
     }
 
-    private java.util.Date date = null;
+    private Date date = null;
 
-    public java.util.Date getDate() {
+    public Date getDate() {
         return date;
     }
 
-    public void setDate(java.util.Date date) {
+    public void setDate(Date date) {
         this.date = date;
     }
 
@@ -119,41 +120,41 @@ public class InvestmentAsset implements Asset {
         this.initialEarnings = Computing.normalizeStored(initialEarnings);
     }
 
-    private java.lang.String investmentPlatform = null,
-            riskType = null,
-            investmentType = null,
-            currency = null;
+    private String investmentPlatform = null;
+    private String riskType = null;
+    private String investmentType = null;
+    private String currency = null;
 
-    public java.lang.String getInvestmentPlatform() {
+    public String getInvestmentPlatform() {
         return investmentPlatform;
     }
 
-    public java.lang.String getRiskType() {
+    public String getRiskType() {
         return riskType;
     }
 
-    public java.lang.String getInvestmentType() {
+    public String getInvestmentType() {
         return investmentType;
     }
 
     @Override
-    public java.lang.String getCurrency() {
+    public String getCurrency() {
         return currency;
     }
 
-    public void setInvestmentPlatform(java.lang.String investmentPlatform) {
+    public void setInvestmentPlatform(String investmentPlatform) {
         this.investmentPlatform = investmentPlatform;
     }
 
-    public void setRiskType(java.lang.String riskType) {
+    public void setRiskType(String riskType) {
         this.riskType = riskType;
     }
 
-    public void setInvestmentType(java.lang.String investmentType) {
+    public void setInvestmentType(String investmentType) {
         this.investmentType = investmentType;
     }
 
-    public void setCurrency(java.lang.String currency) {
+    public void setCurrency(String currency) {
         this.currency = currency;
     }
 

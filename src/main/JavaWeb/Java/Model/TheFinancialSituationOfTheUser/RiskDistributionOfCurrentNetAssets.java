@@ -2,84 +2,97 @@ package Model.TheFinancialSituationOfTheUser;
 
 import Model.FixedTypes.Currencies;
 import Model.Tools.Computing;
+import Model.User;
 import Model.UserAssets.InvestmentAsset;
 import Model.UserAssets.NonInvestmentAsset;
 
 /** Calculates balances and proportions for the three asset risk groups. */
 public class RiskDistributionOfCurrentNetAssets {
 
-    private String totalVeryLowAndLowRiskCurrentNetAssets = "0.00",
-            totalMediumLowAndMediumRiskCurrentNetAssets = "0.00",
-            totalMediumHighAndHighRiskCurrentNetAssets = "0.00";
+    private String lowRiskAmount = "0.00";
+    private String mediumRiskAmount = "0.00";
+    private String highRiskAmount = "0.00";
 
     public String getTotalVeryLowAndLowRiskCurrentNetAssets() {
-        return totalVeryLowAndLowRiskCurrentNetAssets;
+        return lowRiskAmount;
     }
 
     public String getTotalMediumLowAndMediumRiskCurrentNetAssets() {
-        return totalMediumLowAndMediumRiskCurrentNetAssets;
+        return mediumRiskAmount;
     }
 
     public String getTotalMediumHighAndHighRiskCurrentNetAssets() {
-        return totalMediumHighAndHighRiskCurrentNetAssets;
+        return highRiskAmount;
     }
 
-    private double percentageOfTotalVeryLowAndLowRiskCurrentNetAssets = 0.0,
-            percentageOfTotalMediumLowAndMediumRiskCurrentNetAssets = 0.0,
-            percentageOfTotalMediumHighAndHighRiskCurrentNetAssets = 0.0;
+    private double lowRiskPercent = 0.0;
+    private double mediumRiskPercent = 0.0;
+    private double highRiskPercent = 0.0;
 
     public double getPercentageOfTotalVeryLowAndLowRiskCurrentNetAssets() {
-        return percentageOfTotalVeryLowAndLowRiskCurrentNetAssets;
+        return lowRiskPercent;
     }
 
     public double getPercentageOfTotalMediumLowAndMediumRiskCurrentNetAssets() {
-        return percentageOfTotalMediumLowAndMediumRiskCurrentNetAssets;
+        return mediumRiskPercent;
     }
 
     public double getPercentageOfTotalMediumHighAndHighRiskCurrentNetAssets() {
-        return percentageOfTotalMediumHighAndHighRiskCurrentNetAssets;
+        return highRiskPercent;
     }
 
-    public void calculateTheRiskDistributionOfTotalCurrentNetAssets(Model.User user) {
-        long[] totals = new long[3];
+    public void calculateTheRiskDistributionOfTotalCurrentNetAssets(User user) {
+        long[] riskTotals = new long[3];
         for (Currencies currency : Currencies.values()) {
-            long[] byRisk = new long[3];
-            if (user.getNonInvestmentAssets() != null)
+            long[] nativeRiskTotals = new long[3];
+            if (user.getNonInvestmentAssets() != null) {
                 for (NonInvestmentAsset asset : user.getNonInvestmentAssets()) {
                     if (currency.name().equals(asset.getCurrency())) {
                         int risk = riskIndex(asset.getRiskType());
-                        byRisk[risk] =
+                        nativeRiskTotals[risk] =
                                 Math.addExact(
-                                        byRisk[risk], Computing.toMinorUnits(asset.getAmount()));
+                                        nativeRiskTotals[risk],
+                                        Computing.toMinorUnits(asset.getAmount()));
                     }
                 }
-            if (user.getInvestmentAssets() != null)
+            }
+
+            if (user.getInvestmentAssets() != null) {
                 for (InvestmentAsset asset : user.getInvestmentAssets()) {
                     if (currency.name().equals(asset.getCurrency())) {
                         int risk = riskIndex(asset.getRiskType());
-                        long current = Computing.toMinorUnits(asset.getRealTimeAmount());
-                        long cash =
+                        long currentMinor = Computing.toMinorUnits(asset.getRealTimeAmount());
+                        // Cash is already part of the account value. Only the remainder
+                        // belongs to the investment risk band.
+                        long cashMinor =
                                 risk == 0
-                                        ? current
+                                        ? currentMinor
                                         : Computing.toMinorUnits(asset.getUninvestedAmount());
-                        byRisk[0] = Math.addExact(byRisk[0], cash);
-                        if (risk != 0)
-                            byRisk[risk] =
-                                    Math.addExact(byRisk[risk], Math.subtractExact(current, cash));
+                        nativeRiskTotals[0] = Math.addExact(nativeRiskTotals[0], cashMinor);
+                        if (risk != 0) {
+                            nativeRiskTotals[risk] =
+                                    Math.addExact(
+                                            nativeRiskTotals[risk],
+                                            Math.subtractExact(currentMinor, cashMinor));
+                        }
                     }
                 }
-            for (int risk = 0; risk < 3; risk++)
-                totals[risk] =
+            }
+
+            // Convert each native currency subtotal once per risk band.
+            for (int risk = 0; risk < 3; risk++) {
+                riskTotals[risk] =
                         Math.addExact(
-                                totals[risk],
+                                riskTotals[risk],
                                 Computing.convertMinorUnits(
-                                        byRisk[risk],
+                                        nativeRiskTotals[risk],
                                         currency.name(),
                                         user.getCurrencyCurrentChosen()));
+            }
         }
-        totalVeryLowAndLowRiskCurrentNetAssets = Computing.fromMinorUnits(totals[0]);
-        totalMediumLowAndMediumRiskCurrentNetAssets = Computing.fromMinorUnits(totals[1]);
-        totalMediumHighAndHighRiskCurrentNetAssets = Computing.fromMinorUnits(totals[2]);
+        lowRiskAmount = Computing.fromMinorUnits(riskTotals[0]);
+        mediumRiskAmount = Computing.fromMinorUnits(riskTotals[1]);
+        highRiskAmount = Computing.fromMinorUnits(riskTotals[2]);
     }
 
     private static int riskIndex(String riskType) {
@@ -93,25 +106,19 @@ public class RiskDistributionOfCurrentNetAssets {
 
     public void calculatePercentageOfTotalVeryLowAndLowRiskCurrentNetAssets(
             TotalCurrentNetAssets totalCurrentNetAssets) {
-        percentageOfTotalVeryLowAndLowRiskCurrentNetAssets =
-                Computing.percentage(
-                        totalVeryLowAndLowRiskCurrentNetAssets,
-                        totalCurrentNetAssets.getTotalCurrentNetAssets());
+        lowRiskPercent =
+                Computing.percentage(lowRiskAmount, totalCurrentNetAssets.getTotalCurrentNetAssets());
     }
 
     public void calculatePercentageOfTotalMediumLowAndMediumRiskCurrentNetAssets(
             TotalCurrentNetAssets totalCurrentNetAssets) {
-        percentageOfTotalMediumLowAndMediumRiskCurrentNetAssets =
-                Computing.percentage(
-                        totalMediumLowAndMediumRiskCurrentNetAssets,
-                        totalCurrentNetAssets.getTotalCurrentNetAssets());
+        mediumRiskPercent =
+                Computing.percentage(mediumRiskAmount, totalCurrentNetAssets.getTotalCurrentNetAssets());
     }
 
     public void calculatePercentageOfTotalMediumHighAndHighRiskCurrentNetAssets(
             TotalCurrentNetAssets totalCurrentNetAssets) {
-        percentageOfTotalMediumHighAndHighRiskCurrentNetAssets =
-                Computing.percentage(
-                        totalMediumHighAndHighRiskCurrentNetAssets,
-                        totalCurrentNetAssets.getTotalCurrentNetAssets());
+        highRiskPercent =
+                Computing.percentage(highRiskAmount, totalCurrentNetAssets.getTotalCurrentNetAssets());
     }
 }

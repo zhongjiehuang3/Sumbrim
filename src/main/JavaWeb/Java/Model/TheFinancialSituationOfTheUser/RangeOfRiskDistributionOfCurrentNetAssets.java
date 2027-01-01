@@ -5,130 +5,116 @@ import Model.Tools.Computing;
 /** Calculates the target risk distribution of current net assets in a selected currency. */
 public class RangeOfRiskDistributionOfCurrentNetAssets {
 
-    private String
-            totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_minimum = "0.00",
-            totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_maximum = "0.00",
-            totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_minimum =
-                    "0.00",
-            totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_maximum =
-                    "0.00",
-            totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_minimum =
-                    "0.00",
-            totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum =
-                    "0.00";
+    // The public getters retain the original property names for report consumers.
+    private String lowMinAmount = "0.00";
+    private String lowMaxAmount = "0.00";
+    private String mediumMinAmount = "0.00";
+    private String mediumMaxAmount = "0.00";
+    private String highMinAmount = "0.00";
+    private String highMaxAmount = "0.00";
 
     public String
             getTotalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_minimum() {
-        return totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_minimum;
+        return lowMinAmount;
     }
 
     public String
             getTotalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_maximum() {
-        return totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_maximum;
+        return lowMaxAmount;
     }
 
     public String
             getTotalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_minimum() {
-        return totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_minimum;
+        return mediumMinAmount;
     }
 
     public String
             getTotalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_maximum() {
-        return totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_maximum;
+        return mediumMaxAmount;
     }
 
     public String
             getTotalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_minimum() {
-        return totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_minimum;
+        return highMinAmount;
     }
 
     public String
             getTotalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum() {
-        return totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum;
+        return highMaxAmount;
     }
 
-    private double
-            percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                    0.0,
-            percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                    0.0,
-            percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                    0.0,
-            percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                    0.0,
-            percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                    0.0,
-            percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                    0.0;
+    private double lowMinPercent = 0.0;
+    private double lowMaxPercent = 0.0;
+    private double mediumMinPercent = 0.0;
+    private double mediumMaxPercent = 0.0;
+    private double highMinPercent = 0.0;
+    private double highMaxPercent = 0.0;
 
     public double
             getPercentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_minimum() {
-        return percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_minimum;
+        return lowMinPercent;
     }
 
     public double
             getPercentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_maximum() {
-        return percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_maximum;
+        return lowMaxPercent;
     }
 
     public double
             getPercentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_minimum() {
-        return percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_minimum;
+        return mediumMinPercent;
     }
 
     public double
             getPercentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_maximum() {
-        return percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_maximum;
+        return mediumMaxPercent;
     }
 
     public double
             getPercentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_minimum() {
-        return percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_minimum;
+        return highMinPercent;
     }
 
     public double
             getPercentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_maximum() {
-        return percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_maximum;
+        return highMaxPercent;
     }
 
     public void calculateRequiredDistributionOfLiquidAssetsAndAnnualisedRatesOfReturn(
             TotalCurrentNetAssets totalCurrentNetAssets, double rate) {
         if (!Double.isFinite(rate)) throw new IllegalArgumentException("Expected a finite rate");
-        long total = Computing.toMinorUnits(totalCurrentNetAssets.getTotalCurrentNetAssets());
-        // Preserve the existing thresholds. The old upper-bound branch was overwritten by zero
-        // locals.
-        int lowMinimum;
-        if (rate <= 0) lowMinimum = 100;
-        else if (rate <= 10) lowMinimum = 100 - (int) Math.ceil(rate) * 5;
-        else if (rate <= 12) lowMinimum = 45;
-        else if (rate <= 14) lowMinimum = 35;
-        else if (rate <= 16) lowMinimum = 25;
-        else if (rate <= 18) lowMinimum = 15;
-        else lowMinimum = 10;
-        int mediumMaximum = 100 - lowMinimum;
-        int highMaximum = Math.min(mediumMaximum, 30);
-        totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_minimum =
-                Computing.fromMinorUnits(Computing.scale(total, lowMinimum, 100));
-        totalAmountOfVeryLowAndLowRiskCurrentNetAssets_distributionRegulations_maximum =
-                Computing.fromMinorUnits(total);
-        totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_minimum =
-                "0.00";
-        totalAmountOfMediumLowAndMediumRiskCurrentNetAssets_distributionRegulations_maximum =
-                Computing.fromMinorUnits(Computing.scale(total, mediumMaximum, 100));
-        totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_minimum = "0.00";
-        totalAmountOfMediumHighAndHighRiskCurrentNetAssets_distributionRegulations_maximum =
-                Computing.fromMinorUnits(Computing.scale(total, highMaximum, 100));
-        percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                total == 0 ? 0 : lowMinimum;
-        percentageOfTotalAmountOfVeryLowAndLowRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                total == 0 ? 0 : 100;
-        percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                0;
-        percentageOfTotalAmountOfMediumLowAndMediumRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                total == 0 ? 0 : mediumMaximum;
-        percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_minimum =
-                0;
-        percentageOfTotalAmountOfMediumHighAndHighRiskCurrentNetAssetsHeld_distributionRegulations_maximum =
-                total == 0 ? 0 : highMaximum;
+        long totalMinor = Computing.toMinorUnits(totalCurrentNetAssets.getTotalCurrentNetAssets());
+
+        // Each band includes its upper rate threshold. An older implementation
+        // overwrote the calculated upper bounds with zero-valued local variables.
+        int lowFloorPercent;
+        if (rate <= 0) lowFloorPercent = 100;
+        else if (rate <= 10) lowFloorPercent = 100 - (int) Math.ceil(rate) * 5;
+        else if (rate <= 12) lowFloorPercent = 45;
+        else if (rate <= 14) lowFloorPercent = 35;
+        else if (rate <= 16) lowFloorPercent = 25;
+        else if (rate <= 18) lowFloorPercent = 15;
+        else lowFloorPercent = 10;
+        int mediumLimitPercent = 100 - lowFloorPercent;
+        int highLimitPercent = Math.min(mediumLimitPercent, 30);
+
+        // Scale each bound independently in minor units, rounding ties away from zero.
+        lowMinAmount =
+                Computing.fromMinorUnits(Computing.scale(totalMinor, lowFloorPercent, 100));
+        lowMaxAmount = Computing.fromMinorUnits(totalMinor);
+        mediumMinAmount = "0.00";
+        mediumMaxAmount =
+                Computing.fromMinorUnits(Computing.scale(totalMinor, mediumLimitPercent, 100));
+        highMinAmount = "0.00";
+        highMaxAmount =
+                Computing.fromMinorUnits(Computing.scale(totalMinor, highLimitPercent, 100));
+
+        // A zero net total sets all percentages to zero, even for offsetting balances.
+        lowMinPercent = totalMinor == 0 ? 0 : lowFloorPercent;
+        lowMaxPercent = totalMinor == 0 ? 0 : 100;
+        mediumMinPercent = 0;
+        mediumMaxPercent = totalMinor == 0 ? 0 : mediumLimitPercent;
+        highMinPercent = 0;
+        highMaxPercent = totalMinor == 0 ? 0 : highLimitPercent;
     }
 }

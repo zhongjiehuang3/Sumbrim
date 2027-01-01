@@ -19,6 +19,7 @@ import java.util.TreeMap;
 
 /** Estimates the inflation allowance on capital recorded in the ledger. */
 public final class LedgerPreservation {
+    /** Recorded capital is in minor units of the holding's native currency. */
     public record Holding(
             String name,
             String currency,
@@ -128,6 +129,7 @@ public final class LedgerPreservation {
         if (positions.isEmpty()) return result.put("status", "NO_LEDGER");
         if (inconsistentLedger) return result.put("status", "INCONSISTENT_LEDGER");
 
+        // Group daily balances in minor units by currency and month before applying each rate.
         var exposure =
                 new TreeMap<CurrencyMonth, BigDecimal>(
                         Comparator.comparing(CurrencyMonth::currency)
@@ -146,27 +148,30 @@ public final class LedgerPreservation {
                                         .put("month", key.month().toString()));
                         return;
                     }
-                    BigDecimal fraction =
+                    BigDecimal dailyRate =
                             rate.movePointLeft(2)
                                     .divide(
                                             BigDecimal.valueOf(key.month().atDay(1).lengthOfYear()),
                                             MathContext.DECIMAL128);
                     allowances.merge(
-                            key.currency(), capitalDays.multiply(fraction), BigDecimal::add);
+                            key.currency(), capitalDays.multiply(dailyRate), BigDecimal::add);
                 });
         if (!missing.isEmpty())
             return result.put("status", "MISSING_INFLATION").put("missingInflation", missing);
 
-        long total = 0;
+        // Round the full allowance once per native currency before converting it.
+        long totalMinor = 0;
         for (var entry : allowances.entrySet()) {
-            long minor = entry.getValue().setScale(0, RoundingMode.HALF_UP).longValueExact();
-            total =
+            long allowanceMinor =
+                    entry.getValue().setScale(0, RoundingMode.HALF_UP).longValueExact();
+            totalMinor =
                     Math.addExact(
-                            total,
-                            Computing.convertMinorUnits(minor, entry.getKey(), reportingCurrency));
+                            totalMinor,
+                            Computing.convertMinorUnits(
+                                    allowanceMinor, entry.getKey(), reportingCurrency));
         }
         return result.put("status", "AVAILABLE")
-                .put("requiredPreservationProfit", Computing.fromMinorUnits(total));
+                .put("requiredPreservationProfit", Computing.fromMinorUnits(totalMinor));
     }
 
     private void addExposure(Map<CurrencyMonth, BigDecimal> exposure, Position position) {

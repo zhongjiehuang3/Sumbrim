@@ -2,49 +2,50 @@ package Model.Controller.RegisterAndLogin;
 
 public class ConditionalityCheck {
 
-    public static boolean isEmailAddressValid(java.lang.String emailAddress) {
-        int lengthOfEmailAddress = emailAddress.length();
-        boolean aExists = isAExists(emailAddress, lengthOfEmailAddress), fieldValid = false;
-        if (aExists) {
-            int indexOfA = getIndexOfA(emailAddress);
-            fieldValid = isFieldValid(emailAddress, indexOfA);
+    public static boolean isEmailAddressValid(String emailAddress) {
+        int length = emailAddress.length();
+        boolean hasSingleAtSign = containsOneAtSign(emailAddress, length);
+        boolean domainAllowed = false;
+        if (hasSingleAtSign) {
+            int domainStart = findDomainStart(emailAddress);
+            domainAllowed = isAllowedDomain(emailAddress, domainStart);
         }
-        return aExists && fieldValid;
+        return hasSingleAtSign && domainAllowed;
     }
 
-    private static boolean isAExists(java.lang.String emailAddress, int lengthOfEmailAddress) {
-        boolean isAExist = false;
-        int numberOfA = 0;
-        for (int i = 0; i < lengthOfEmailAddress; i++) {
+    private static boolean containsOneAtSign(String emailAddress, int length) {
+        boolean foundAtSign = false;
+        int atSignCount = 0;
+        for (int i = 0; i < length; i++) {
             if (emailAddress.charAt(i) == '@') {
-                isAExist = true;
-                numberOfA++;
+                foundAtSign = true;
+                atSignCount++;
             }
         }
-        return isAExist && numberOfA == 1;
+        return foundAtSign && atSignCount == 1;
     }
 
-    private static int getIndexOfA(java.lang.String emailAddress) {
+    private static int findDomainStart(String emailAddress) {
         int index = -1;
-        boolean needToContinue = true;
-        while (needToContinue) {
+        boolean searching = true;
+        while (searching) {
             index++;
             if (emailAddress.charAt(index) == '@') {
-                needToContinue = false;
+                searching = false;
             }
         }
         return index + 1;
     }
 
-    private static boolean isFieldValid(java.lang.String emailAddress, int index) {
-        java.lang.String afterA = emailAddress.substring(index);
-        return afterA.equals("outlook.com")
-                || afterA.equals("gmail.com")
-                || afterA.equals("qq.com")
-                || afterA.equals("icloud.com");
+    private static boolean isAllowedDomain(String emailAddress, int domainStart) {
+        String domain = emailAddress.substring(domainStart);
+        return domain.equals("outlook.com")
+                || domain.equals("gmail.com")
+                || domain.equals("qq.com")
+                || domain.equals("icloud.com");
     }
 
-    static boolean accountAlreadyExist(java.lang.String emailAddress) {
+    static boolean accountAlreadyExist(String emailAddress) {
         return DatabaseService.Model.Controller.RegisterAndLogin.ConditionalityCheck
                 .accountAlreadyExist(emailAddress);
     }

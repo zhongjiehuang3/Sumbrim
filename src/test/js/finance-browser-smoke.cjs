@@ -226,18 +226,34 @@ async function checkSessionClock(browser, origin) {
             sessionStorage.setItem('userGeneration', generation);
             sessionStorage.setItem('userName', 'Clock test');
         }, userGeneration);
-        await page.route('**/pageData', route => route.fulfill({
-            headers: { 'X-SUMBRIM-Session-Deadline': String(deadline) },
-            json: { ...pageData([]), dataRevision: userGeneration + ':1', report, recent: pageData([]) },
-        }));
+        await page.route('**/pageData', route =>
+            route.fulfill({
+                headers: { 'X-SUMBRIM-Session-Deadline': String(deadline) },
+                json: {
+                    ...pageData([]),
+                    dataRevision: userGeneration + ':1',
+                    report,
+                    recent: pageData([]),
+                },
+            })
+        );
         const minutes = page.locator('[data-session-minutes]');
         await page.reload();
-        await page.waitForFunction(value => sessionStorage.getItem('sessionDeadline') === value, String(deadline));
+        await page.waitForFunction(
+            value => sessionStorage.getItem('sessionDeadline') === value,
+            String(deadline)
+        );
         assert.equal(await minutes.textContent(), '10 min');
         await page.reload();
         assert.equal(await minutes.textContent(), '10 min');
 
-        for (const [remaining, expected] of [[600000, 10], [540001, 10], [540000, 9], [1, 1], [0, 0]]) {
+        for (const [remaining, expected] of [
+            [600000, 10],
+            [540001, 10],
+            [540000, 9],
+            [1, 1],
+            [0, 0],
+        ]) {
             await page.clock.setFixedTime(deadline - remaining);
             await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
             assert.equal(await minutes.textContent(), expected + ' min');
@@ -354,11 +370,16 @@ async function checkCookieChoices(browser, origin) {
         const field = await page.locator('#realTimeAmount').elementHandle();
         const client = await page.context().newCDPSession(page);
         try {
-            assert.equal(await page.locator('.modal-backdrop').evaluate(el => getComputedStyle(el).backdropFilter), 'none');
+            assert.equal(
+                await page.locator('.modal-backdrop').evaluate(el => getComputedStyle(el).backdropFilter),
+                'none'
+            );
             for (const pageScaleFactor of [1.4, 2, 1.4, 1]) {
-                await client.send('Emulation.setPageScaleFactor', {pageScaleFactor});
+                await client.send('Emulation.setPageScaleFactor', { pageScaleFactor });
                 await page.evaluate(() => new Promise(requestAnimationFrame));
-                assert.ok(Math.abs(await page.evaluate(() => visualViewport.scale) - pageScaleFactor) < 0.02);
+                assert.ok(
+                    Math.abs(await page.evaluate(() => visualViewport.scale) - pageScaleFactor) < 0.02
+                );
                 assert.ok(await field.evaluate(el => el.isConnected && document.activeElement === el));
                 assert.equal(await field.inputValue(), '12.00');
             }

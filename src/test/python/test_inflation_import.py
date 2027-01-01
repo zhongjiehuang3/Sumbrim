@@ -63,13 +63,19 @@ class InflationImportTest(unittest.TestCase):
         self.assertEqual(subject.expand_existing(spans), months)
 
     def test_legacy_rows_do_not_imply_missing_months(self):
-        original = [row(1, "CNY", "2016-08-15", "1.30"), row(2, "CNY", "2016-10-15", "2.10", "2016-11-15")]
+        original = [
+            row(1, "CNY", "2016-08-15", "1.30"),
+            row(2, "CNY", "2016-10-15", "2.10", "2016-11-15"),
+        ]
         expanded = subject.expand_existing(original)
         self.assertEqual(len(expanded), 3)
         self.assertNotIn(("CNY", dt.date(2016, 9, 15)), expanded)
 
     def test_source_conflicts_are_reported_and_older_rows_preserved(self):
-        original = [row(1, "CNY", "2016-08-15", "1.30"), row(2, "CNY", "2016-10-15", "2.10")]
+        original = [
+            row(1, "CNY", "2016-08-15", "1.30"),
+            row(2, "CNY", "2016-10-15", "2.10"),
+        ]
         source = {
             ("CNY", dt.date(2016, 10, 15)): Decimal("2.00"),
             ("CNY", dt.date(2016, 11, 15)): Decimal("2.00"),
@@ -82,7 +88,9 @@ class InflationImportTest(unittest.TestCase):
             [{"currency": "CNY", "date": "2016-10-15", "old_rate": "2.10", "source_rate": "2.00"}],
         )
         self.assertEqual(report["coverage"][0]["retained_existing_outside_source"], 1)
-        self.assertEqual(subject.expand_existing(spans)[("CNY", dt.date(2016, 8, 15))], Decimal("1.30"))
+        self.assertEqual(
+            subject.expand_existing(spans)[("CNY", dt.date(2016, 8, 15))], Decimal("1.30")
+        )
         repeated, repeated_report = subject.plan(spans, source)
         self.assertEqual(repeated, spans)
         self.assertEqual(repeated_report["conflicts"], [])
@@ -99,7 +107,10 @@ class InflationImportTest(unittest.TestCase):
         original = [row(10, "GBP", "2020-01-15", "2.00")]
         spans, _ = subject.plan(
             original,
-            {("GBP", dt.date(2020, 2, 15)): Decimal("2.00"), ("USD", dt.date(2020, 1, 15)): Decimal("1.00")},
+            {
+                ("GBP", dt.date(2020, 2, 15)): Decimal("2.00"),
+                ("USD", dt.date(2020, 1, 15)): Decimal("1.00"),
+            },
         )
         cursor = FakeCursor()
         with patch.object(subject, "claim_id", return_value=3) as allocator:
@@ -116,7 +127,10 @@ class InflationImportTest(unittest.TestCase):
         uuid.UUID(insert[1][-1])
 
     def test_verified_source_resolves_actual_legacy_duplicate_and_preserves_smallest_id(self):
-        original = [row(102, "CNY", "2023-12-15", "-0.30"), row(122, "CNY", "2023-12-15", "0.10")]
+        original = [
+            row(102, "CNY", "2023-12-15", "-0.30"),
+            row(122, "CNY", "2023-12-15", "0.10"),
+        ]
         source = {("CNY", dt.date(2023, 12, 15)): Decimal("-0.30")}
         spans, report = subject.plan(original, source)
         self.assertEqual(
@@ -137,13 +151,19 @@ class InflationImportTest(unittest.TestCase):
         recycler.assert_called_once_with(cursor, 122, [])
         self.assertEqual(
             cursor.calls[0],
-            (f"DELETE FROM {subject.TABLE} WHERE ID=%s AND GENERATION=%s", (122, original[1]["GENERATION"])),
+            (
+                f"DELETE FROM {subject.TABLE} WHERE ID=%s AND GENERATION=%s",
+                (122, original[1]["GENERATION"]),
+            ),
         )
         self.assertTrue(cursor.calls[1][0].startswith("UPDATE " + subject.TABLE))
         self.assertEqual(cursor.calls[1][1][-2:], (102, original[0]["GENERATION"]))
 
     def test_uncovered_existing_conflict_is_never_silently_resolved(self):
-        original = [row(102, "CNY", "2023-12-01", "-0.30"), row(122, "CNY", "2023-12-15", "0.10")]
+        original = [
+            row(102, "CNY", "2023-12-01", "-0.30"),
+            row(122, "CNY", "2023-12-15", "0.10"),
+        ]
         with self.assertRaisesRegex(ValueError, "no verified source covers this month"):
             subject.plan(original, {("CNY", dt.date(2024, 1, 15)): Decimal("-0.80")})
         with self.assertRaisesRegex(ValueError, "no verified source covers this month"):
@@ -261,7 +281,9 @@ class InflationImportMySQLTest(unittest.TestCase):
         existing = row(identifier, currency, date, rate, through or date)
         with self.connection.cursor() as cursor:
             cursor.execute(
-                f"INSERT INTO {subject.TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,DATE,OBSERVED_THROUGH,GENERATION) VALUES (%s,%s,%s,%s,%s,%s)",
+                f"INSERT INTO {subject.TABLE}(ID,AIR_IN_VARIOUS_CURRENCIES,VARIOUS_CURRENCIES,"
+                "DATE,OBSERVED_THROUGH,GENERATION) "
+                "VALUES (%s,%s,%s,%s,%s,%s)",
                 (
                     identifier,
                     existing["AIR_IN_VARIOUS_CURRENCIES"],
@@ -355,7 +377,10 @@ class InflationImportMySQLTest(unittest.TestCase):
         self.execute(
             "INSERT INTO ID_RECOVERY_RANGES(TABLE_NAME,FIRST_ID,LAST_ID) VALUES (%s,3,4)", (subject.TABLE,)
         )
-        source = {(currency, dt.date(2020, 1, 15)): Decimal("2.00") for currency in ("GBP", "JPY", "USD")}
+        source = {
+            (currency, dt.date(2020, 1, 15)): Decimal("2.00")
+            for currency in ("GBP", "JPY", "USD")
+        }
         self.run_import(source)
         snapshot = self.snapshot()
         self.assertEqual(
@@ -413,7 +438,8 @@ class InflationImportMySQLTest(unittest.TestCase):
         self.run_import({("JPY", dt.date(2020, 1, 15)): Decimal("1.00")})
         snapshot = self.snapshot()
         self.assertEqual(
-            {row["VARIOUS_CURRENCIES"]: row["ID"] for row in snapshot["rows"]}, {"GBP": 1, "JPY": 6, "USD": 5}
+            {row["VARIOUS_CURRENCIES"]: row["ID"] for row in snapshot["rows"]},
+            {"GBP": 1, "JPY": 6, "USD": 5},
         )
         self.assertEqual(snapshot["id_allocation_state"]["HIGH_WATER"], 100)
 

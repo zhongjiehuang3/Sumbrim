@@ -8,6 +8,7 @@ const source = fs.readFileSync(
     'utf8'
 );
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
 function response(data, status = 200, type = 'application/json; charset=utf-8') {
     return {
         ok: status >= 200 && status < 300,
@@ -16,6 +17,7 @@ function response(data, status = 200, type = 'application/json; charset=utf-8') 
         json: async () => data,
     };
 }
+
 function fixture(
     handler = url => response(url.endsWith('/server') ? { serverId: 1 } : { status: 'ready' }),
     context = '/finance'

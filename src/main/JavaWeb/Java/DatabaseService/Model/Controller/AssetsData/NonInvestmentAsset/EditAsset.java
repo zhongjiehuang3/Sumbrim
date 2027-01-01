@@ -24,7 +24,9 @@ public class EditAsset extends DatabaseInit {
                 String oldName, oldCurrency;
                 try (PreparedStatement statement =
                         connection.prepareStatement(
-                                "SELECT NAME, CURRENCY, CLOSED_ON FROM ALL_NON_INVESTMENT_ASSETS WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
+                                "SELECT NAME, CURRENCY, CLOSED_ON "
+                                        + "FROM ALL_NON_INVESTMENT_ASSETS "
+                                        + "WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
                     statement.setInt(1, id);
                     statement.setInt(2, userId);
                     try (ResultSet result = statement.executeQuery()) {
@@ -43,7 +45,9 @@ public class EditAsset extends DatabaseInit {
                 try (PreparedStatement statement =
                         connection.prepareStatement(
                                 "UPDATE ALL_NON_INVESTMENT_ASSETS "
-                                        + "SET NAME = ?, AMOUNT = ?, TYPE = ?, RISK_TYPE = ?, CURRENCY = ? WHERE ID = ? AND USER_ID = ?")) {
+                                        + "SET NAME = ?, AMOUNT = ?, TYPE = ?, "
+                                        + "RISK_TYPE = ?, CURRENCY = ? "
+                                        + "WHERE ID = ? AND USER_ID = ?")) {
                     statement.setString(1, assetName);
                     statement.setString(2, normalized);
                     statement.setString(3, assetType);

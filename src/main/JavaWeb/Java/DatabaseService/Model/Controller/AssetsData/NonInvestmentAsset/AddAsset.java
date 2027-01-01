@@ -1,5 +1,6 @@
 package DatabaseService.Model.Controller.AssetsData.NonInvestmentAsset;
 
+import Controller.AssetsData.NonInvestmentAsset.AddAsset.Command;
 import DatabaseService.DatabaseInit;
 import DatabaseService.Model.Controller.AssetsData.CommonFunctions;
 import java.sql.Connection;
@@ -7,8 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 public class AddAsset extends DatabaseInit {
-    public static boolean addNonInvestmentAsset(
-            int userID, Controller.AssetsData.NonInvestmentAsset.AddAsset.Command command) {
+    public static boolean addNonInvestmentAsset(int userID, Command command) {
         String amount = databaseAmount(command.getAmount());
         CommonFunctions.validate(
                 command.getAssetName(),
@@ -24,7 +24,9 @@ public class AddAsset extends DatabaseInit {
                     try (PreparedStatement statement =
                             connection.prepareStatement(
                                     "INSERT INTO ALL_NON_INVESTMENT_ASSETS "
-                                            + "(ID, USER_ID, NAME, AMOUNT, TYPE, RISK_TYPE, CURRENCY, DATE) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
+                                            + "(ID, USER_ID, NAME, AMOUNT, TYPE, RISK_TYPE, "
+                                            + "CURRENCY, DATE) "
+                                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
                         statement.setInt(1, id);
                         statement.setInt(2, userID);
                         statement.setString(3, command.getAssetName());

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto').webcrypto;
 const operations = require('../../main/JavaWeb/WebAPP/assets/js/operations.js');
 const generation = '11111111-1111-1111-1111-111111111111';
+
 function confirmed(value, id = value.operationId) {
     return {
         ...value,
@@ -12,6 +13,7 @@ function confirmed(value, id = value.operationId) {
         degraded: false,
     };
 }
+
 function fixture() {
     const values = new Map();
     let tail = Promise.resolve();
@@ -42,6 +44,7 @@ function fixture() {
         },
     };
 }
+
 test('database and generation distinguish recycled numeric IDs', () => {
     assert.notEqual(
         operations.recordKey({ id: 7, databaseId: 1, generation }),
@@ -56,6 +59,7 @@ test('database and generation distinguish recycled numeric IDs', () => {
         })
     );
 });
+
 test('lost response resolves committed result without executing another mutation', async () => {
     const f = fixture();
     let id;
@@ -87,6 +91,7 @@ test('lost response resolves committed result without executing another mutation
     assert.equal(calls, 1);
     assert.equal(f.values.size, 0);
 });
+
 test('unresolved previous operation blocks a different mutation', async () => {
     const f = fixture();
     await assert.rejects(
@@ -108,6 +113,7 @@ test('unresolved previous operation blocks a different mutation', async () => {
     );
     assert.equal(f.values.size, 1);
 });
+
 test('absent operation retries the same identity after failed delivery', async () => {
     const f = fixture();
     let id;
@@ -129,6 +135,7 @@ test('absent operation retries the same identity after failed delivery', async (
     });
     assert.equal(f.values.size, 0);
 });
+
 test('storage failure or missing cross-tab lock prevents sending', async () => {
     const f = fixture();
     await assert.rejects(
@@ -149,6 +156,7 @@ test('storage failure or missing cross-tab lock prevents sending', async () => {
         /wait/
     );
 });
+
 test('confirmed abort uses a new identity for explicit retry', async () => {
     const f = fixture();
     let previous;
@@ -170,6 +178,7 @@ test('confirmed abort uses a new identity for explicit retry', async () => {
         },
     });
 });
+
 test('different payload waits for refreshed state after resolving earlier result', async () => {
     const f = fixture();
     let refreshed = false;
@@ -205,6 +214,7 @@ test('different payload waits for refreshed state after resolving earlier result
     assert.ok(refreshed);
     assert.equal(f.values.size, 0);
 });
+
 test('missing committed result keeps durable metadata and refuses a new request', async () => {
     const f = fixture();
     await assert.rejects(

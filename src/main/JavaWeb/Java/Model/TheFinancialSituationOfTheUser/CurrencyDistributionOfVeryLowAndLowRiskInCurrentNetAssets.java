@@ -1,45 +1,45 @@
 package Model.TheFinancialSituationOfTheUser;
 
-import Model.FixedTypes.Currencies;
 import Model.FixedTypes.RiskTypes;
 import Model.Tools.Computing;
+import Model.User;
 import Model.UserAssets.InvestmentAsset;
 import Model.UserAssets.NonInvestmentAsset;
 
 /** Calculates low-risk liquid net assets and their proportions by currency. */
 public class CurrencyDistributionOfVeryLowAndLowRiskInCurrentNetAssets {
 
-    private String totalVeryLowAndLowRiskCurrentNetAssets_GBP = "0.00",
-            totalVeryLowAndLowRiskCurrentNetAssets_CNY = "0.00";
+    private String gbpLowRiskAmount = "0.00";
+    private String cnyLowRiskAmount = "0.00";
 
     public String getTotalVeryLowAndLowRiskCurrentNetAssets_GBP() {
-        return totalVeryLowAndLowRiskCurrentNetAssets_GBP;
+        return gbpLowRiskAmount;
     }
 
     public String getTotalVeryLowAndLowRiskCurrentNetAssets_CNY() {
-        return totalVeryLowAndLowRiskCurrentNetAssets_CNY;
+        return cnyLowRiskAmount;
     }
 
-    private double percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInGBP = 0.0,
-            percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInCNY = 0.0;
+    private double gbpLowRiskPercent = 0.0;
+    private double cnyLowRiskPercent = 0.0;
 
     public double getPercentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInGBP() {
-        return percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInGBP;
+        return gbpLowRiskPercent;
     }
 
     public double getPercentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInCNY() {
-        return percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInCNY;
+        return cnyLowRiskPercent;
     }
 
     public void calculateTotalAmountOfVeryLowRiskCurrentNetAssetsHeldInVariousCurrencies(
-            Model.User user) {
-        totalVeryLowAndLowRiskCurrentNetAssets_GBP = lowRiskAmount(user, "GBP");
-        totalVeryLowAndLowRiskCurrentNetAssets_CNY = lowRiskAmount(user, "CNY");
+            User user) {
+        gbpLowRiskAmount = lowRiskAmount(user, "GBP");
+        cnyLowRiskAmount = lowRiskAmount(user, "CNY");
     }
 
-    private static String lowRiskAmount(Model.User user, String currency) {
+    private static String lowRiskAmount(User user, String currency) {
         long total = 0;
-        if (user.getNonInvestmentAssets() != null)
+        if (user.getNonInvestmentAssets() != null) {
             for (NonInvestmentAsset asset : user.getNonInvestmentAssets()) {
                 if (currency.equals(asset.getCurrency())
                         && RiskTypes.VERY_LOW_AND_LOW_RISK_TYPE
@@ -48,7 +48,8 @@ public class CurrencyDistributionOfVeryLowAndLowRiskInCurrentNetAssets {
                     total = Math.addExact(total, Computing.toMinorUnits(asset.getAmount()));
                 }
             }
-        if (user.getInvestmentAssets() != null)
+        }
+        if (user.getInvestmentAssets() != null) {
             for (InvestmentAsset asset : user.getInvestmentAssets()) {
                 if (currency.equals(asset.getCurrency())) {
                     String cash =
@@ -58,20 +59,21 @@ public class CurrencyDistributionOfVeryLowAndLowRiskInCurrentNetAssets {
                     total = Math.addExact(total, Computing.toMinorUnits(cash));
                 }
             }
+        }
         return Computing.fromMinorUnits(
                 Computing.convertMinorUnits(total, currency, user.getCurrencyCurrentChosen()));
     }
 
     public void calculatePercentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInVariousCurrencies(
             RiskDistributionOfCurrentNetAssets riskDistributionOfCurrentNetAssets) {
-        percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInGBP =
+        gbpLowRiskPercent =
                 Computing.percentage(
-                        totalVeryLowAndLowRiskCurrentNetAssets_GBP,
+                        gbpLowRiskAmount,
                         riskDistributionOfCurrentNetAssets
                                 .getTotalVeryLowAndLowRiskCurrentNetAssets());
-        percentageOfVeryLowAndLowRiskCurrentNetAssetsHeldInCNY =
+        cnyLowRiskPercent =
                 Computing.percentage(
-                        totalVeryLowAndLowRiskCurrentNetAssets_CNY,
+                        cnyLowRiskAmount,
                         riskDistributionOfCurrentNetAssets
                                 .getTotalVeryLowAndLowRiskCurrentNetAssets());
     }

@@ -7,11 +7,11 @@ public class EditAsset {
     public static boolean editNonInvestmentAsset(
             int userID,
             int id,
-            java.lang.String assetName,
-            java.lang.String assetType,
-            java.lang.String riskType,
-            java.lang.String amount,
-            java.lang.String currency) {
+            String assetName,
+            String assetType,
+            String riskType,
+            String amount,
+            String currency) {
         amount = Computing.normalize(amount);
         return DatabaseService.Model.Controller.AssetsData.NonInvestmentAsset.EditAsset
                 .editNonInvestmentAsset(

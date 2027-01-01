@@ -40,7 +40,9 @@ public class EditAsset extends DatabaseInit {
                 String oldName, oldCurrency;
                 try (PreparedStatement statement =
                         connection.prepareStatement(
-                                "SELECT INVESTMENT_PLATFORM, CURRENCY, CLOSED_ON FROM ALL_INVESTMENT_ASSETS WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
+                                "SELECT INVESTMENT_PLATFORM, CURRENCY, CLOSED_ON "
+                                        + "FROM ALL_INVESTMENT_ASSETS "
+                                        + "WHERE ID = ? AND USER_ID = ? FOR UPDATE")) {
                     statement.setInt(1, id);
                     statement.setInt(2, userId);
                     try (ResultSet result = statement.executeQuery()) {
@@ -59,8 +61,12 @@ public class EditAsset extends DatabaseInit {
                 try (PreparedStatement statement =
                         connection.prepareStatement(
                                 "UPDATE ALL_INVESTMENT_ASSETS SET INVESTMENT_AMOUNT = ?, "
-                                        + "CASH_WITHDRAWAL = ?, MANAGEMENT_FEE = ?, HANDLING_FEE = ?, BUY_IN_AMOUNT = ?, AMOUNT_SOLD = ?, REAL_TIME_AMOUNT = ?, "
-                                        + "INITIAL_EARNINGS = ?, INVESTMENT_PLATFORM = ?, RISK_TYPE = ?, INVESTMENT_TYPE = ?, CURRENCY = ? WHERE ID = ? AND USER_ID = ?")) {
+                                        + "CASH_WITHDRAWAL = ?, MANAGEMENT_FEE = ?, "
+                                        + "HANDLING_FEE = ?, BUY_IN_AMOUNT = ?, "
+                                        + "AMOUNT_SOLD = ?, REAL_TIME_AMOUNT = ?, "
+                                        + "INITIAL_EARNINGS = ?, INVESTMENT_PLATFORM = ?, "
+                                        + "RISK_TYPE = ?, INVESTMENT_TYPE = ?, CURRENCY = ? "
+                                        + "WHERE ID = ? AND USER_ID = ?")) {
                     for (int i = 0; i < amounts.length; i++) statement.setString(i + 1, amounts[i]);
                     statement.setString(9, investmentPlatform);
                     statement.setString(10, riskType);

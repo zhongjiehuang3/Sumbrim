@@ -5,7 +5,9 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-spec = importlib.util.spec_from_file_location("ledger_schema_migration", ROOT / "scripts/migrate_ledger.py")
+spec = importlib.util.spec_from_file_location(
+    "ledger_schema_migration", ROOT / "scripts/migrate_ledger.py"
+)
 migration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migration)
 
@@ -45,7 +47,9 @@ class LedgerSchemaCollationTest(unittest.TestCase):
         migration.align_transaction_journal_column(cursor, metadata())
         self.assertEqual(
             [
-                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA MODIFY COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL"
+                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA "
+                "MODIFY COLUMN JOURNAL_ID VARCHAR(36) "
+                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL"
             ],
             cursor.ddl(),
         )
@@ -61,7 +65,9 @@ class LedgerSchemaCollationTest(unittest.TestCase):
         migration.align_transaction_journal_column(cursor, metadata("utf8mb4_0900_ai_ci"))
         self.assertEqual(
             [
-                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA ADD COLUMN JOURNAL_ID VARCHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL"
+                "ALTER TABLE INCOME_AND_EXPENDITURE_DATA "
+                "ADD COLUMN JOURNAL_ID VARCHAR(36) "
+                "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL"
             ],
             cursor.ddl(),
         )

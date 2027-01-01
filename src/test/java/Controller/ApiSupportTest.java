@@ -1,7 +1,6 @@
 package Controller;
 
 import Controller.RegisterAndLogin.GetExchangeRate;
-import Model.Tools.ExchangeRateForVariousCurrencies;
 import Model.User;
 import org.json.JSONObject;
 import org.junit.Test;

@@ -1,19 +1,30 @@
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
-import Model.ExternalAPI.*;
+import Model.ExternalAPI.ExchangeFixtures;
+import Model.ExternalAPI.ExchangeRate;
 import Model.Tools.Computing;
 import Model.Tools.ExchangeRateForVariousCurrencies;
-
+import java.lang.reflect.Field;
+import java.util.Map;
 import org.junit.Test;
 
 /** All exchange-rate tests use in-memory snapshots and never invoke an external provider. */
 public class MoneyExchangeRateTest {
     @Test
     public void allTenCurrenciesUseTheSameDailyCrossRates() throws Exception {
-        java.util.Map<String, Double> values =
-                java.util.Map.of(
-                        "USD", 1.0, "GBP", 0.8, "CNY", 7.2, "EUR", 0.9, "JPY", 150.0, "HKD", 7.8,
-                        "AUD", 1.5, "CAD", 1.4, "CHF", 0.88, "SGD", 1.3);
+        Map<String, Double> values =
+                Map.of(
+                        "USD", 1.0,
+                        "GBP", 0.8,
+                        "CNY", 7.2,
+                        "EUR", 0.9,
+                        "JPY", 150.0,
+                        "HKD", 7.8,
+                        "AUD", 1.5,
+                        "CAD", 1.4,
+                        "CHF", 0.88,
+                        "SGD", 1.3);
         withRate(
                 new ExchangeRate.DailySnapshot(
                         values,
@@ -22,14 +33,16 @@ public class MoneyExchangeRateTest {
                         "2026-10-16",
                         "2026-10-16T15:00:00Z"),
                 () -> {
-                    for (String from : values.keySet())
+                    for (String from : values.keySet()) {
                         for (String to : values.keySet()) {
-                            long expected = Math.round(10000.0 * values.get(to) / values.get(from));
+                            long expected =
+                                    Math.round(10_000.0 * values.get(to) / values.get(from));
                             assertEquals(
                                     from + " to " + to,
                                     expected,
-                                    Computing.convertMinorUnits(10000, from, to));
+                                    Computing.convertMinorUnits(10_000, from, to));
                         }
+                    }
                     assertEquals("150.00", Computing.convert("1.00", "USD", "JPY"));
                     assertEquals("1.00", Computing.convert("150.00", "JPY", "USD"));
                     assertThrows(
@@ -69,7 +82,7 @@ public class MoneyExchangeRateTest {
 
     private static void withRate(ExchangeRate.DailySnapshot value, Runnable assertions)
             throws Exception {
-        java.lang.reflect.Field field = ExchangeRate.class.getDeclaredField("rates");
+        Field field = ExchangeRate.class.getDeclaredField("rates");
         field.setAccessible(true);
         Object previous = field.get(null);
         try {
